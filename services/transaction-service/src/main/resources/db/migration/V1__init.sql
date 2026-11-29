@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS transactions
             'DEBIT',
             'WITHDRAWAL',
             'DEPOSIT',
-            'TRANSFER'
+            'TRANSFER',
+            'OPENING'
         )),
 
     CONSTRAINT ck_transactions_status

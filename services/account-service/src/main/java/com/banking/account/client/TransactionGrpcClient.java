@@ -53,8 +53,9 @@ public class TransactionGrpcClient {
             try {
                 return stubWithDeadline().createInitialTransaction(request);
             } catch (StatusRuntimeException e) {
-                log.error("createInitialTransaction failed: {}", e.getStatus(), e);
-                throw new GrpcException("Failed to create initial transaction" + e);
+                log.error("[GrpcClient:Transaction] createInitialTransaction failed for accountNo {}: status={}",
+                        account.getAccountNo(), e.getStatus(), e);
+                throw new GrpcException("Failed to create initial transaction: " + e.getMessage(), e);
             }
         });
     }
@@ -106,14 +107,37 @@ public class TransactionGrpcClient {
     }
 
     private AccountDetail.TransactionHistory toHistory(TransactionInformation t) {
+        UUID txnId = null;
+        if (t.getTransactionId() != null && !t.getTransactionId().isBlank()) {
+            try {
+                txnId = UUID.fromString(t.getTransactionId());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        BigDecimal amount = BigDecimal.ZERO;
+        if (t.getAmount() != null && !t.getAmount().isBlank()) {
+            try {
+                amount = new BigDecimal(t.getAmount());
+            } catch (Exception ignored) {
+            }
+        }
+        BigDecimal balanceAfter = BigDecimal.ZERO;
+        if (t.getBalanceAfter() != null && !t.getBalanceAfter().isBlank()) {
+            try {
+                balanceAfter = new BigDecimal(t.getBalanceAfter());
+            } catch (Exception ignored) {
+            }
+        }
+        Instant txnDate = t.hasTransactionDate() ? toInstant(t.getTransactionDate()) : Instant.now();
+
         return AccountDetail.TransactionHistory.builder()
-                .transactionId(UUID.fromString(t.getTransactionId()))
+                .transactionId(txnId)
                 .referenceNo(t.getReferenceNo())
                 .type(t.getType())
-                .amount(new BigDecimal(t.getAmount()))
-                .balanceAfter(new BigDecimal(t.getBalanceAfter()))
+                .amount(amount)
+                .balanceAfter(balanceAfter)
                 .description(t.getDescription())
-                .transactionDate(toInstant(t.getTransactionDate()))
+                .transactionDate(txnDate)
                 .build();
     }
 

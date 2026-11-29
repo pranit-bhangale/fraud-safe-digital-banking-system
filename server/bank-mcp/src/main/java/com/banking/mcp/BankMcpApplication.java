@@ -1,9 +1,12 @@
 package com.banking.mcp;
 
+import com.banking.mcp.properties.BackendProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
+@EnableConfigurationProperties(BackendProperties.class)
 public class BankMcpApplication {
 
 	public static void main(String[] args) {

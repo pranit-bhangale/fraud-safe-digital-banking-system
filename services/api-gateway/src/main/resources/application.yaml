@@ -17,6 +17,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${PUBLIC_KEY_PATH:key/public_key.pem}
   # Redis Configuration for Distributed Rate Limiting
   data:
     redis:

@@ -21,6 +21,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -86,7 +87,7 @@ public class Saga extends Auditable {
         return transaction != null && transaction.getType() != null ? transaction.getType().name() : null;
     }
 
-    public java.math.BigDecimal getAmount() {
+    public BigDecimal getAmount() {
         return transaction != null ? transaction.getAmount() : null;
     }
 

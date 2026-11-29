@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
+import java.util.UUID;
 import java.util.concurrent.CompletionException;
 
 @Slf4j
@@ -285,7 +286,7 @@ public class AccountServiceImpl implements AccountService {
                                             BalanceOperationType operationType, String resultStatus, String message,
                                             BigDecimal balance, BigDecimal reservedBalance) {
         ProcessedTransaction processed = ProcessedTransaction.builder()
-                .id(java.util.UUID.randomUUID())
+                .id(UUID.randomUUID())
                 .transactionId(request.transactionId())
                 .sagaId(request.sagaId())
                 .accountNo(accountNo)

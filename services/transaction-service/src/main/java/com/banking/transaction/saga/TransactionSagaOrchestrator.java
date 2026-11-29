@@ -47,19 +47,17 @@ public class TransactionSagaOrchestrator {
         saga = sagaRepository.save(saga);
         SagaContext context = SagaContext.fromTransactionAndSaga(transaction, saga);
 
-        log.info("Starting saga: Fraud evaluation running FIRST for txnId={}, sagaId={}, sender={}, amount={}",
+        log.info("[Saga:Start] [TxnId={}] [SagaId={}] [Sender={}] [Amount={}] Initializing Saga with Fraud detection first",
                 transaction.getReferenceNo(), saga.getId(), transaction.getAccountNo(), transaction.getAmount());
 
         submitToFraudService(context);
     }
 
-    /**
-     * Handles fraud approval - proceeds with balance updates (debit sender, credit receiver).
-     */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void handleFraudApproved(Event.PaymentApproved approved) {
         String txnId = approved.txnId();
-        log.info("Fraud approved for txnId: {}, proceeding to execute balance updates", txnId);
+        log.info("[Saga:FraudApproved] [TxnId={}] [RiskScore={}] Fraud evaluation approved, proceeding to balance updates",
+                txnId, approved.riskScore());
 
         Transaction transaction = transactionRepository.findByReferenceNo(txnId)
                 .orElseThrow(() -> new IllegalStateException("Transaction not found: " + txnId));
@@ -68,7 +66,8 @@ public class TransactionSagaOrchestrator {
                 .orElseThrow(() -> new IllegalStateException("Saga not found for txnId: " + txnId));
 
         if (!SagaState.FRAUD_CHECK.equals(saga.getSagaState())) {
-            log.warn("Invalid saga state for fraud approval: txnId={}, state={}", txnId, saga.getSagaState());
+            log.warn("[Saga:FraudApproved] [TxnId={}] Invalid saga state: expected FRAUD_CHECK but found {}",
+                    txnId, saga.getSagaState());
             return;
         }
 
@@ -78,14 +77,11 @@ public class TransactionSagaOrchestrator {
         executeUpdateBalanceStep(context, saga, approved);
     }
 
-    /**
-     * Handles fraud rejection - cleanly marks transaction as REJECTED_FRAUD.
-     * Since fraud detection runs first, no balances were locked or deducted!
-     */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void handleFraudRejected(Event.FraudEvent fraud) {
         String txnId = fraud.txnId();
-        log.warn("Fraud rejected for txnId: {}, terminating transaction cleanly with zero balance impact", txnId);
+        log.warn("[Saga:FraudRejected] [TxnId={}] [RiskScore={}] Fraud rejected, terminating transaction without balance deduction",
+                txnId, fraud.riskScore());
 
         Transaction transaction = transactionRepository.findByReferenceNo(txnId)
                 .orElseThrow(() -> new IllegalStateException("Transaction not found: " + txnId));
@@ -94,7 +90,8 @@ public class TransactionSagaOrchestrator {
                 .orElseThrow(() -> new IllegalStateException("Saga not found for txnId: " + txnId));
 
         if (!SagaState.FRAUD_CHECK.equals(saga.getSagaState())) {
-            log.warn("Invalid saga state for fraud rejection: txnId={}, state={}", txnId, saga.getSagaState());
+            log.warn("[Saga:FraudRejected] [TxnId={}] Invalid saga state: expected FRAUD_CHECK but found {}",
+                    txnId, saga.getSagaState());
             return;
         }
 
@@ -109,15 +106,29 @@ public class TransactionSagaOrchestrator {
         saga.setCompletedAt(Instant.now());
         sagaRepository.save(saga);
 
-        log.info("Saga successfully closed for rejected txnId={}. No balance rollback was needed.", txnId);
+        log.info("[Saga:FraudRejected] [TxnId={}] [SagaId={}] Saga closed cleanly. Zero balance impact.",
+                txnId, saga.getId());
     }
 
-    /**
-     * Handles fraud check timeout or communication error.
-     */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void handleFraudError(String txnId, String errorReason) {
-        log.error("Fraud check error for txnId: {}, reason: {}", txnId, errorReason);
+        log.error("[Saga:FraudError] [TxnId={}] Fraud evaluation error encountered: {}", txnId, errorReason);
+
+        Transaction transaction = transactionRepository.findByReferenceNo(txnId)
+                .orElseThrow(() -> new IllegalStateException("Transaction not found: " + txnId));
+
+        Saga saga = sagaRepository.findByTransaction(transaction)
+                .orElseThrow(() -> new IllegalStateException("Saga not found for txnId: " + txnId));
+
+        transaction.setRejectionReasons("FRAUD_CHECK_ERROR: " + errorReason);
+        transaction.setStatus(TransactionStatus.FAILED);
+        transactionRepository.save(transaction);
+
+        saga.setSagaState(SagaState.FAILED);
+        saga.setErrorMessage("FRAUD_CHECK_ERROR: " + errorReason);
+        saga.setCompletedAt(Instant.now());
+        sagaRepository.save(saga);
+    }
 
         Transaction transaction = transactionRepository.findByReferenceNo(txnId)
                 .orElseThrow(() -> new IllegalStateException("Transaction not found: " + txnId));
@@ -139,10 +150,10 @@ public class TransactionSagaOrchestrator {
         Transaction transaction = transactionRepository.findByReferenceNo(context.referenceNo()).orElseThrow();
         try {
             log.info("Updating balances for txnId={}, sagaId={}", context.referenceNo(), saga.getId());
-            updateBalanceStep.execute(context, approved);
+            BigDecimal balanceAfter = updateBalanceStep.execute(context, approved);
 
             updateSagaState(saga, SagaState.BALANCE_UPDATED);
-            completeSaga(transaction, saga);
+            completeSaga(transaction, saga, balanceAfter);
         } catch (Exception e) {
             log.error("Update balance step failed for txnId={}: {}", context.referenceNo(), e.getMessage(), e);
 
@@ -179,19 +190,18 @@ public class TransactionSagaOrchestrator {
                 context.referenceNo(), context.senderAccountNo(), context.amount());
     }
 
-    private void completeSaga(Transaction transaction, Saga saga) {
+    private void completeSaga(Transaction transaction, Saga saga, BigDecimal balanceAfter) {
         transaction.setStatus(TransactionStatus.COMPLETED);
-        transaction.setBalanceAfter(calculateBalanceAfter(transaction));
+        if (balanceAfter != null) {
+            transaction.setBalanceAfter(balanceAfter);
+        }
         transactionRepository.save(transaction);
 
         saga.setSagaState(SagaState.COMPLETED);
         saga.setCompletedAt(Instant.now());
         sagaRepository.save(saga);
 
-        log.info("Saga completed successfully: txnId={}, sagaId={}", transaction.getReferenceNo(), saga.getId());
-    }
-
-    private BigDecimal calculateBalanceAfter(Transaction transaction) {
-        return transaction.getAmount();
+        log.info("Saga completed successfully: txnId={}, sagaId={}, balanceAfter={}",
+                transaction.getReferenceNo(), saga.getId(), transaction.getBalanceAfter());
     }
 }

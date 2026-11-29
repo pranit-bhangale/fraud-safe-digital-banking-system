@@ -1,6 +1,7 @@
 package com.banking.transaction.repository;
 
 import com.banking.transaction.entity.Transaction;
+import com.banking.transaction.model.TransactionType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,5 +18,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     Page<Transaction> findByUserIdAndAccountNoOrderByTransactionDateDesc
             (UUID userId, String accountNo, Pageable pageable);
 
-    Optional<Transaction> findFirstByAccountNoAndType(String accountNo, String type);
+    Page<Transaction> findByAccountNoOrderByTransactionDateDesc
+            (String accountNo, Pageable pageable);
+
+    Optional<Transaction> findFirstByAccountNoAndType(String accountNo, TransactionType type);
 }

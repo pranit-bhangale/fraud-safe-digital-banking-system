@@ -7,6 +7,7 @@ import com.banking.helpdesk.guardrail.service.GuardrailService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
@@ -14,6 +15,7 @@ import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -86,19 +88,25 @@ public class AgentConfiguration {
                 .build();
     }
 
-
     @Bean("chatClient")
     public ChatClient chatClient(
             ChatClient.Builder builder,
             @Qualifier("inputGuardrailAdvisor") StrictGuardrailAdvisor inputGuardrailAdvisor,
             @Qualifier("outputGuardrailAdvisor") StrictGuardrailAdvisor outputGuardrailAdvisor,
-            @Qualifier("sessionAdvisors") List<Advisor> sessionAdvisors
+            @Qualifier("sessionAdvisors") List<Advisor> sessionAdvisors,
+            ObjectProvider<SyncMcpToolCallbackProvider> mcpToolCallbackProvider
     ) {
-        return builder
+        ChatClient.Builder clientBuilder = builder
                 .defaultSystem(AiConstant.SYSTEM_PROMPT)
                 .defaultAdvisors(inputGuardrailAdvisor)
                 .defaultAdvisors(sessionAdvisors)
-                .defaultAdvisors(outputGuardrailAdvisor)
-                .build();
+                .defaultAdvisors(outputGuardrailAdvisor);
+
+        mcpToolCallbackProvider.ifAvailable(provider -> {
+            log.info("[MCP-CLIENT] Registering MCP Tool Callbacks from connected server with ChatClient");
+            clientBuilder.defaultTools(provider);
+        });
+
+        return clientBuilder.build();
     }
 }

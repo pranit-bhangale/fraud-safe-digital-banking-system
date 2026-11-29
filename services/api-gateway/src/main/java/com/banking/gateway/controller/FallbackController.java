@@ -1,6 +1,5 @@
 package com.banking.gateway.controller;
 
-import com.banking.gateway.dto.GatewayErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -10,15 +9,17 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.time.Instant;
 
 /**
  * Spring WebMvc Fallback Controller for Resilience4j Circuit Breakers.
- * Returns structured, client-friendly HTTP 503 responses when downstream services fail or trip open.
+ * Returns standard RFC 7807 ProblemDetail HTTP 503 responses when downstream services degrade or trip open.
  */
 @Slf4j
 @RestController
@@ -29,9 +30,9 @@ public class FallbackController {
     @RequestMapping("/user")
     @Operation(summary = "User Service Fallback", description = "Invoked by Gateway circuit breaker when User Service fails or times out.")
     @ApiResponses({
-            @ApiResponse(responseCode = "503", description = "User Service temporarily unavailable", content = @Content(schema = @Schema(implementation = GatewayErrorResponse.class)))
+            @ApiResponse(responseCode = "503", description = "User Service temporarily unavailable", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<GatewayErrorResponse> userFallback(HttpServletRequest request) {
+    public ResponseEntity<ProblemDetail> userFallback(HttpServletRequest request) {
         log.warn("Circuit Breaker triggered: User Service is currently unavailable. Path: {}",
                 request.getRequestURI());
         return buildFallbackResponse(HttpStatus.SERVICE_UNAVAILABLE,
@@ -42,9 +43,9 @@ public class FallbackController {
     @RequestMapping("/account")
     @Operation(summary = "Account Service Fallback", description = "Invoked by Gateway circuit breaker when Account Service fails or times out.")
     @ApiResponses({
-            @ApiResponse(responseCode = "503", description = "Account Service temporarily unavailable", content = @Content(schema = @Schema(implementation = GatewayErrorResponse.class)))
+            @ApiResponse(responseCode = "503", description = "Account Service temporarily unavailable", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<GatewayErrorResponse> accountFallback(HttpServletRequest request) {
+    public ResponseEntity<ProblemDetail> accountFallback(HttpServletRequest request) {
         log.warn("Circuit Breaker triggered: Account Service is currently unavailable. Path: {}",
                 request.getRequestURI());
         return buildFallbackResponse(HttpStatus.SERVICE_UNAVAILABLE,
@@ -55,9 +56,9 @@ public class FallbackController {
     @RequestMapping("/transaction")
     @Operation(summary = "Transaction Service Fallback", description = "Invoked by Gateway circuit breaker when Transaction Service fails or times out.")
     @ApiResponses({
-            @ApiResponse(responseCode = "503", description = "Transaction Service temporarily unavailable", content = @Content(schema = @Schema(implementation = GatewayErrorResponse.class)))
+            @ApiResponse(responseCode = "503", description = "Transaction Service temporarily unavailable", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<GatewayErrorResponse> transactionFallback(HttpServletRequest request) {
+    public ResponseEntity<ProblemDetail> transactionFallback(HttpServletRequest request) {
         log.warn("Circuit Breaker triggered: Transaction Service is currently unavailable. Path: {}",
                 request.getRequestURI());
         return buildFallbackResponse(HttpStatus.SERVICE_UNAVAILABLE,
@@ -68,9 +69,9 @@ public class FallbackController {
     @RequestMapping("/payment")
     @Operation(summary = "Payment Service Fallback", description = "Invoked by Gateway circuit breaker when Payment Service fails or times out.")
     @ApiResponses({
-            @ApiResponse(responseCode = "503", description = "Payment Service temporarily unavailable", content = @Content(schema = @Schema(implementation = GatewayErrorResponse.class)))
+            @ApiResponse(responseCode = "503", description = "Payment Service temporarily unavailable", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    public ResponseEntity<GatewayErrorResponse> paymentFallback(HttpServletRequest request) {
+    public ResponseEntity<ProblemDetail> paymentFallback(HttpServletRequest request) {
         log.warn("Circuit Breaker triggered: Payment Service is currently unavailable. Path: {}",
                 request.getRequestURI());
         return buildFallbackResponse(HttpStatus.SERVICE_UNAVAILABLE,
@@ -78,27 +79,12 @@ public class FallbackController {
                 request.getRequestURI());
     }
 
-    @RequestMapping("/default")
-    @Operation(summary = "Default Downstream Fallback", description = "Invoked by Gateway circuit breaker for unspecified downstream failures.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "503", description = "Downstream service temporarily unavailable", content = @Content(schema = @Schema(implementation = GatewayErrorResponse.class)))
-    })
-    public ResponseEntity<GatewayErrorResponse> defaultFallback(HttpServletRequest request) {
-        log.warn("Circuit Breaker triggered: Downstream service is currently unavailable. Path: {}",
-                request.getRequestURI());
-        return buildFallbackResponse(HttpStatus.SERVICE_UNAVAILABLE,
-                "The requested downstream banking service is temporarily unavailable. Please retry shortly.",
-                request.getRequestURI());
-    }
-
-    private ResponseEntity<GatewayErrorResponse> buildFallbackResponse(HttpStatus status, String message, String path) {
-        GatewayErrorResponse response = GatewayErrorResponse.builder()
-                .status(status.value())
-                .error(status.getReasonPhrase())
-                .message(message)
-                .path(path)
-                .timestamp(Instant.now())
-                .build();
-        return ResponseEntity.status(status).body(response);
+    private ResponseEntity<ProblemDetail> buildFallbackResponse(HttpStatus status, String message, String path) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, message);
+        problem.setTitle(status.getReasonPhrase());
+        problem.setType(URI.create("https://banking.com/errors/circuit-breaker-fallback"));
+        problem.setProperty("timestamp", Instant.now());
+        problem.setProperty("path", path);
+        return ResponseEntity.status(status).body(problem);
     }
 }

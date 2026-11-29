@@ -14,7 +14,7 @@ spring:
         version: 1.0.0
         protocol: STREAMABLE
         type: SYNC
-        instructions: Banking helpdesk MCP server. Exposes read-only account and service-information tools.
+        instructions: Banking helpdesk MCP server. Exposes strictly read-only account, transaction, and payment inquiry tools, prompts, and resources.
         request-timeout: 20s
         streamable-http:
           mcp-endpoint: /mcp
@@ -30,6 +30,7 @@ spring:
         resource-change-notification: false
         annotation-scanner:
           enabled: true
+
 server:
   port: 9999
   shutdown: graceful
@@ -42,6 +43,7 @@ server:
     max-keep-alive-requests: 1000
     threads:
       max: 200
+
 management:
   endpoints:
     web:

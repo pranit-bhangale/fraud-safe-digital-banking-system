@@ -23,29 +23,31 @@ public class UpdateBalanceStep {
 
     private final AccountClient accountClient;
 
-    public void execute(SagaContext context, Event.PaymentApproved approved) {
-        log.info("Executing balance updates following fraud approval: txnId={}, sagaId={}, type={}, amount={}",
+    public BigDecimal execute(SagaContext context, Event.PaymentApproved approved) {
+        log.info("[SagaStep:UpdateBalance] [TxnId={}] [SagaId={}] [Type={}] [Amount={}] Executing balance operations",
                 context.referenceNo(), context.sagaId(), context.transactionType(), context.amount());
 
         // Step 1: Debit sender account
-        debitSender(context);
+        BigDecimal balanceAfter = debitSender(context);
 
         // Step 2: Credit receiver account (for TRANSFER type)
         if (context.transactionType() == TransactionType.TRANSFER && context.receiverAccountNo() != null) {
             try {
                 creditReceiver(context);
             } catch (Exception ex) {
-                log.error("Receiver credit failed for txnId={}. Initiating automatic compensation to refund sender {}: {}",
+                log.error("[SagaStep:UpdateBalance] [TxnId={}] Receiver credit failed. Initiating compensating refund to sender {}: {}",
                         context.referenceNo(), context.senderAccountNo(), ex.getMessage());
                 compensateDebit(context);
                 throw new UpdateBalanceException("Receiver credit failed; sender balance has been refunded: " + ex.getMessage());
             }
         }
 
-        log.info("Balances updated successfully for txnId={}, sagaId={}", context.referenceNo(), context.sagaId());
+        log.info("[SagaStep:UpdateBalance] [TxnId={}] [SagaId={}] Balances successfully updated",
+                context.referenceNo(), context.sagaId());
+        return balanceAfter;
     }
 
-    private void debitSender(SagaContext context) {
+    private BigDecimal debitSender(SagaContext context) {
         BalanceOperationRequest request = BalanceOperationRequest.builder()
                 .transactionId(context.transactionId())
                 .sagaId(context.sagaId())
@@ -59,8 +61,9 @@ public class UpdateBalanceStep {
             throw new UpdateBalanceException("Failed to debit sender: " + response.message());
         }
 
-        log.info("Sender debited successfully: txnId={}, sagaId={}, account={}, newBalance={}",
+        log.info("[SagaStep:Debit] [TxnId={}] [SagaId={}] [Account={}] Sender debited successfully, newBalance: {}",
                 context.referenceNo(), context.sagaId(), context.senderAccountNo(), response.newBalance());
+        return response.newBalance();
     }
 
     private void creditReceiver(SagaContext context) {
@@ -77,12 +80,12 @@ public class UpdateBalanceStep {
             throw new UpdateBalanceException("Failed to credit receiver: " + response.message());
         }
 
-        log.info("Receiver credited successfully: txnId={}, sagaId={}, account={}, newBalance={}",
+        log.info("[SagaStep:Credit] [TxnId={}] [SagaId={}] [Account={}] Receiver credited successfully, newBalance: {}",
                 context.referenceNo(), context.sagaId(), context.receiverAccountNo(), response.newBalance());
     }
 
     public void compensateDebit(SagaContext context) {
-        log.warn("Executing compensation: Refunding sender balance: txnId={}, sagaId={}, account={}, amount={}",
+        log.warn("[SagaStep:Compensate] [TxnId={}] [SagaId={}] [Account={}] [Amount={}] Refunding sender balance",
                 context.referenceNo(), context.sagaId(), context.senderAccountNo(), context.amount());
 
         BalanceOperationRequest request = BalanceOperationRequest.builder()
@@ -95,9 +98,11 @@ public class UpdateBalanceStep {
         BalanceOperationResponse response = accountClient.creditBalance(context.senderAccountNo(), request);
 
         if (!response.success()) {
-            log.error("CRITICAL SAGA FAILURE: Failed to refund sender {} for txnId={}: {}",
+            log.error("[SagaStep:Compensate] CRITICAL SAGA FAILURE: Failed to refund sender {} for txnId={}: {}",
                     context.senderAccountNo(), context.referenceNo(), response.message());
             throw new UpdateBalanceException("Critical: Failed to compensate sender debit: " + response.message());
+        }
+    }
         }
 
         log.info("Sender refunded successfully: account={}, newBalance={}",

@@ -1,5 +1,6 @@
 package com.banking.transaction.client;
 
+import com.banking.transaction.config.FeignClientConfiguration;
 import com.banking.transaction.dto.BalanceOperationRequest;
 import com.banking.transaction.dto.BalanceOperationResponse;
 import org.springframework.cloud.openfeign.FeignClient;

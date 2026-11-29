@@ -96,7 +96,20 @@ public record AccountDetail(
             int page,
             int size,
             long totalElements,
-            int totalPages
+            int totalPages,
+            boolean hasNext,
+            boolean hasPrevious
     ) {
+        public static PaginatedTransactionHistory empty(int page, int size) {
+            return PaginatedTransactionHistory.builder()
+                    .transactions(List.of())
+                    .page(page)
+                    .size(size)
+                    .totalElements(0L)
+                    .totalPages(0)
+                    .hasNext(false)
+                    .hasPrevious(false)
+                    .build();
+        }
     }
 }

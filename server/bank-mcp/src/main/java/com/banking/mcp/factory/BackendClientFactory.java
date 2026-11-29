@@ -19,8 +19,8 @@ import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
@@ -32,8 +32,30 @@ public class BackendClientFactory {
     private final List<CloseableHttpClient> httpClients = new CopyOnWriteArrayList<>();
 
     public <T> T create(String name, Class<T> apiType) {
-        var cfg = Optional.ofNullable(properties.clients().get(name))
-                .orElseThrow(() -> new IllegalStateException("Missing backend.clients." + name));
+        BackendProperties.ClientConfig cfg = null;
+        if (properties != null && properties.clients() != null) {
+            cfg = properties.clients().get(name);
+        }
+        if (cfg == null) {
+            // Sensible fallback configuration when not explicitly defined in YAML
+            String defaultUrl = switch (name) {
+                case "account-service" -> "http://localhost:8082";
+                case "transaction-service" -> "http://localhost:8083";
+                case "payment-service" -> "http://localhost:8085";
+                default -> "http://localhost:8080";
+            };
+            cfg = new BackendProperties.ClientConfig(
+                    defaultUrl,
+                    Duration.ofSeconds(2),
+                    Duration.ofSeconds(5),
+                    Duration.ofSeconds(1),
+                    Duration.ofMinutes(5),
+                    Duration.ofSeconds(30),
+                    50,
+                    25
+            );
+        }
+
         var connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
                 .setMaxConnTotal(cfg.maxConnections())
                 .setMaxConnPerRoute(cfg.maxPerRoute())

@@ -32,13 +32,17 @@ public class TransactionProducer {
                     .build();
             boolean sent = this.streamBridge.send(BINDING_TRANSACTION_INITIATED, message);
             if (sent) {
-                log.info("Published payment initiated event: txnId: {} sender: {}", event.request().txnId(), senderAccountNo);
+                log.info("[KafkaProducer] [Topic={}] [TxnId={}] [Sender={}] Payment initiated event published successfully",
+                        BINDING_TRANSACTION_INITIATED, event.request().txnId(), senderAccountNo);
             } else {
-                log.error("Failed to publish payment initiated event: txnId: {} sender: {}", event.request().txnId(), senderAccountNo);
+                log.error("[KafkaProducer] [Topic={}] [TxnId={}] [Sender={}] Failed to dispatch payment initiated event",
+                        BINDING_TRANSACTION_INITIATED, event.request().txnId(), senderAccountNo);
             }
         } catch (Exception ex) {
-            log.error("Error publishing payment initiated event: txnId: {}: {}",
-                    event != null && event.request() != null ? event.request().txnId() : "unknown", ex.getMessage(), ex);
+            log.error("[KafkaProducer] [Topic={}] [TxnId={}] Error publishing payment event: {}",
+                    BINDING_TRANSACTION_INITIATED,
+                    event != null && event.request() != null ? event.request().txnId() : "unknown",
+                    ex.getMessage(), ex);
         }
     }
 }

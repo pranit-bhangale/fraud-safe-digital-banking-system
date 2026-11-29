@@ -4,6 +4,9 @@ import com.banking.payment.dto.CreatePaymentOrderRequest;
 import com.banking.payment.dto.PaymentOrderResponse;
 import com.banking.payment.dto.WebhookPayload;
 import com.banking.payment.entity.PaymentOrder;
+import com.banking.payment.exception.DuplicateIdempotencyException;
+import com.banking.payment.exception.PaymentNotFoundException;
+import com.banking.payment.exception.PaymentProcessingException;
 import com.banking.payment.interceptor.PaymentConsoleLogger;
 import com.banking.payment.model.PaymentStatus;
 import com.banking.payment.repository.PaymentOrderRepository;
@@ -34,9 +37,16 @@ public class PaymentServiceImpl implements PaymentService {
         // Idempotency check
         var existing = orderRepository.findByIdempotencyKey(request.idempotencyKey());
         if (existing.isPresent()) {
+            PaymentOrder existingOrder = existing.get();
+            if (!existingOrder.getMerchantId().equals(request.merchantId()) ||
+                    existingOrder.getAmount().compareTo(request.amount()) != 0) {
+                log.warn("Idempotency conflict: key={}, existing merchant={}, request merchant={}",
+                        request.idempotencyKey(), existingOrder.getMerchantId(), request.merchantId());
+                throw new DuplicateIdempotencyException("Idempotency key collision with differing order payload: " + request.idempotencyKey());
+            }
             log.info("Idempotent replay for payment order: key={}, orderRef={}",
-                    request.idempotencyKey(), existing.get().getOrderReference());
-            return mapToResponse(existing.get());
+                    request.idempotencyKey(), existingOrder.getOrderReference());
+            return mapToResponse(existingOrder);
         }
 
         String orderReference = "ORD-" + System.currentTimeMillis() + "-" +
@@ -61,7 +71,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public PaymentOrderResponse getPaymentOrder(String orderReference) {
         PaymentOrder order = orderRepository.findByOrderReference(orderReference)
-                .orElseThrow(() -> new IllegalArgumentException("Payment order not found: " + orderReference));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment order not found: " + orderReference));
         return mapToResponse(order);
     }
 
@@ -69,11 +79,16 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentOrderResponse processPayment(String orderReference) {
         PaymentOrder order = orderRepository.findByOrderReference(orderReference)
-                .orElseThrow(() -> new IllegalArgumentException("Payment order not found: " + orderReference));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment order not found: " + orderReference));
 
         if (order.getStatus() == PaymentStatus.COMPLETED) {
             log.warn("Payment order already completed: {}", orderReference);
             return mapToResponse(order);
+        }
+
+        if (order.getStatus() == PaymentStatus.FAILED) {
+            log.warn("Payment order is already marked failed: {}", orderReference);
+            throw new PaymentProcessingException("Payment order is in a failed state and cannot be processed: " + orderReference);
         }
 
         log.info("Processing payment order: orderRef={}, amount={}", orderReference, order.getAmount());
@@ -90,7 +105,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentOrderResponse completePayment(String orderReference, UUID transactionId) {
         PaymentOrder order = orderRepository.findByOrderReference(orderReference)
-                .orElseThrow(() -> new IllegalArgumentException("Payment order not found: " + orderReference));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment order not found: " + orderReference));
 
         order.setStatus(PaymentStatus.COMPLETED);
         order.setTransactionId(transactionId);
@@ -126,7 +141,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional
     public PaymentOrderResponse failPayment(String orderReference, String reason) {
         PaymentOrder order = orderRepository.findByOrderReference(orderReference)
-                .orElseThrow(() -> new IllegalArgumentException("Payment order not found: " + orderReference));
+                .orElseThrow(() -> new PaymentNotFoundException("Payment order not found: " + orderReference));
 
         order.setStatus(PaymentStatus.FAILED);
         order.setFailureReason(reason);

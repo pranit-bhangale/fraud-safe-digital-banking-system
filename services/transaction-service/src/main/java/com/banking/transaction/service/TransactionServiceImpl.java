@@ -5,13 +5,11 @@ import com.banking.transaction.client.AccountDto;
 import com.banking.transaction.dto.TransactionRequest;
 import com.banking.transaction.dto.TransactionResponse;
 import com.banking.transaction.entity.Transaction;
-import com.banking.transaction.event.Event;
 import com.banking.transaction.exception.InsufficientFundsException;
 import com.banking.transaction.exception.InvalidTransactionException;
 import com.banking.transaction.exception.TransactionNotFoundException;
 import com.banking.transaction.model.TransactionStatus;
 import com.banking.transaction.model.TransactionType;
-import com.banking.transaction.producer.TransactionProducer;
 import com.banking.transaction.repository.TransactionRepository;
 import com.banking.transaction.saga.TransactionSagaOrchestrator;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +27,6 @@ import java.util.UUID;
 public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
-    private final TransactionProducer transactionProducer;
     private final AccountClient accountClient;
     private final TransactionSagaOrchestrator sagaOrchestrator;
 
@@ -43,12 +40,12 @@ public class TransactionServiceImpl implements TransactionService {
                 if ("BLOCKED".equalsIgnoreCase(account.status()) || "SUSPENDED".equalsIgnoreCase(account.status())) {
                     throw new InvalidTransactionException("Sender account is not active: " + account.status());
                 }
-                // Note: Balance check is now done during saga reserve step
             }
         } catch (InsufficientFundsException | InvalidTransactionException ex) {
             throw ex;
         } catch (Exception ex) {
-            log.warn("Could not query account-service via HTTP Interface for {}: {}", request.senderAccountNo(), ex.getMessage());
+            log.warn("[TransactionService:Validate] Could not query account-service via Feign for {}: {}",
+                    request.senderAccountNo(), ex.getMessage());
         }
         String referenceNo = generateReferenceNo();
         UUID userId = request.userId() != null ? request.userId() : UUID.randomUUID();
@@ -67,10 +64,9 @@ public class TransactionServiceImpl implements TransactionService {
                 .transactionDate(Instant.now())
                 .build();
         Transaction saved = this.transactionRepository.save(transaction);
-        log.info("Transaction initiated: referenceNo: {} sender: {} amount: {}",
-                saved.getReferenceNo(), saved.getAccountNo(), saved.getAmount());
+        log.info("[TransactionService:Initiated] [TxnId={}] [Sender={}] [Receiver={}] [Amount={}] [Type={}]",
+                saved.getReferenceNo(), saved.getAccountNo(), saved.getReceiverAccountNo(), saved.getAmount(), saved.getType());
 
-        // Start saga orchestration: Fraud evaluation runs first before any balance operations
         this.sagaOrchestrator.startSaga(saved);
 
         return mapToResponse(saved, "Transaction initiated, evaluating fraud risk prior to account debit");

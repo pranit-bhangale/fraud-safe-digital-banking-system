@@ -32,23 +32,28 @@ public class TransactionFraudAckConsumer {
             Event event = message.getPayload();
             String txnId = extractTxnId(message, event);
             if (txnId == null || txnId.isBlank() || "unknown".equalsIgnoreCase(txnId)) {
-                log.warn("Discarding fraud ACK: missing or invalid transaction ID");
+                log.warn("[KafkaConsumer:fraudAck] Discarding message: missing or invalid transaction ID");
                 return;
             }
             Optional<Transaction> optionalTxn = this.transactionRepository.findByReferenceNo(txnId);
             if (optionalTxn.isEmpty()) {
-                log.warn("Received fraud ACK for unknown transaction reference: txnId: {}", txnId);
+                log.warn("[KafkaConsumer:fraudAck] [TxnId={}] Received ACK for unknown transaction reference", txnId);
                 return;
             }
             Transaction transaction = optionalTxn.get();
             if (transaction.getStatus() == TransactionStatus.COMPLETED ||
                     transaction.getStatus() == TransactionStatus.REJECTED_FRAUD) {
-                log.info("Transaction already processed: txnId: {} status: {}", txnId, transaction.getStatus());
+                log.info("[KafkaConsumer:fraudAck] [TxnId={}] [Status={}] Transaction already finalized, skipping",
+                        txnId, transaction.getStatus());
                 return;
             }
             if (event.approved() != null) {
+                log.info("[KafkaConsumer:fraudAck] [TxnId={}] [RiskScore={}] Routing to Saga: Fraud Approved",
+                        txnId, event.approved().riskScore());
                 this.sagaOrchestrator.handleFraudApproved(event.approved());
             } else if (event.event() != null) {
+                log.warn("[KafkaConsumer:fraudAck] [TxnId={}] [RiskScore={}] Routing to Saga: Fraud Rejected",
+                        txnId, event.event().riskScore());
                 this.sagaOrchestrator.handleFraudRejected(event.event());
             } else {
                 handleUnknownOrError(transaction, message);

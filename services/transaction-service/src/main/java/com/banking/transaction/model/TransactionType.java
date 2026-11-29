@@ -5,5 +5,6 @@ public enum TransactionType {
     DEBIT,
     WITHDRAWAL,
     DEPOSIT,
-    TRANSFER
+    TRANSFER,
+    OPENING
 }

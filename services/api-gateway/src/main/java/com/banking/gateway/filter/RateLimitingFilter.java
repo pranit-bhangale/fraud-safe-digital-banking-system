@@ -1,6 +1,5 @@
 package com.banking.gateway.filter;
 
-import com.banking.gateway.dto.GatewayErrorResponse;
 import com.banking.gateway.service.RateLimiterService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.FilterChain;
@@ -14,15 +13,17 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.net.URI;
 import java.time.Instant;
 
 /**
  * Spring WebMvc Rate Limiting Filter using Redis Token Bucket.
- * Rejects requests with HTTP 429 Too Many Requests when limits are exceeded.
+ * Rejects requests with HTTP 429 Too Many Requests (RFC 7807 ProblemDetail) when limits are exceeded.
  */
 @Slf4j
 @Component
@@ -43,14 +44,18 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             log.warn("Rate limit exceeded for key: {}, path: {}", clientKey, request.getRequestURI());
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            GatewayErrorResponse error = GatewayErrorResponse.builder()
-                    .status(HttpStatus.TOO_MANY_REQUESTS.value())
-                    .error(HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase())
-                    .message("Rate limit exceeded. Please throttle your request volume.")
-                    .path(request.getRequestURI())
-                    .timestamp(Instant.now())
-                    .build();
-            response.getWriter().write(objectMapper.writeValueAsString(error));
+
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Rate limit exceeded. Please throttle your request volume."
+            );
+            problem.setTitle(HttpStatus.TOO_MANY_REQUESTS.getReasonPhrase());
+            problem.setType(URI.create("https://banking.com/errors/rate-limit-exceeded"));
+            problem.setProperty("clientKey", clientKey);
+            problem.setProperty("timestamp", Instant.now());
+            problem.setProperty("path", request.getRequestURI());
+
+            response.getWriter().write(objectMapper.writeValueAsString(problem));
             return;
         }
         filterChain.doFilter(request, response);
