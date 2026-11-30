@@ -56,7 +56,7 @@ public class SecurityConfig {
     @ConditionalOnMissingBean(UserDetailsService.class)
     public UserDetailsService userDetailsService() {
         return _ -> {
-            throw new UsernameNotFoundException("Stateless OAuth2 Resource Server: User lookup not supported on client microservices");
+            throw new UsernameNotFoundException("Stateless OAuth2 Resource Server: User lookup not supported on client.");
         };
     }
 
@@ -123,7 +123,7 @@ public class SecurityConfig {
             final JwtAuthenticationConverter jwtAuthenticationConverter,
             final BearerTokenResolver bearerTokenResolver,
             final CorsConfigurationSource corsConfigurationSource) throws Exception {
-        log.info("Library Security Configuration: Initializing Resource Server SecurityFilterChain with RBAC");
+        log.info("Security: initializing stateless JWT resource server filter chain with RBAC");
         final Set<String> allEndpoints = new LinkedHashSet<>(Arrays.asList(DEFAULT_PUBLIC_ENDPOINTS));
         if (publicEndpointProviders != null) {
             for (final PublicEndpointProvider provider : publicEndpointProviders) {
@@ -152,6 +152,8 @@ public class SecurityConfig {
                         .bearerTokenResolver(bearerTokenResolver)  // Use custom resolver that skips public endpoints
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint((request, response, authException) -> {
+                            log.warn("Security: 401 Unauthorized for {} {} - {}",
+                                    request.getMethod(), request.getRequestURI(), authException.getMessage());
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.getWriter().write("""
@@ -159,6 +161,8 @@ public class SecurityConfig {
                                     """);
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            log.warn("Security: 403 Forbidden for {} {} - {}",
+                                    request.getMethod(), request.getRequestURI(), accessDeniedException.getMessage());
                             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.getWriter().write("""
