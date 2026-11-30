@@ -1,7 +1,3 @@
-# ============================================================
-# Git Ignore Rules for Fraud-Safe Digital Banking System
-# ============================================================
-
 # Spring Boot / Java / JVM
 target/
 *.class
@@ -101,3 +97,5 @@ out/
 ehthumbs.db
 Thumbs.db
 desktop.ini
+
+.service-manager

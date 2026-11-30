@@ -3,9 +3,9 @@
 from unittest.mock import MagicMock, patch
 import pytest
 
-from compose_pilot.core.cleaner import EnvironmentCleaner
-from compose_pilot.exceptions import ComposePilotError
-from compose_pilot.models import ProjectConfig
+from core.cleaner import EnvironmentCleaner
+from exceptions import ComposePilotError
+from models import ProjectConfig
 
 
 def test_cleaner_non_interactive_without_force():
@@ -28,7 +28,7 @@ def test_cleaner_forced_execution():
 
     cleaner = EnvironmentCleaner(cfg, compose_mock)
 
-    with patch("compose_pilot.core.cleaner.run_command") as mock_run:
+    with patch("core.cleaner.run_command") as mock_run:
         mock_run.return_value = MagicMock(returncode=0)
         logs = []
         result = cleaner.clean(

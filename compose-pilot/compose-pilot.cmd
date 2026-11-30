@@ -1,30 +1,27 @@
 @echo off
+@chcp 65001 >nul
 setlocal
 set "SCRIPT_DIR=%~dp0"
 set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 
 set "PROJECT_ROOT=%SCRIPT_DIR%"
-if exist "%SCRIPT_DIR%\..\..\src\compose_pilot" (
+if exist "%SCRIPT_DIR%\src\cli.py" (
+    set "PROJECT_ROOT=%SCRIPT_DIR%"
+) else if exist "%SCRIPT_DIR%\..\..\src\cli.py" (
     set "PROJECT_ROOT=%SCRIPT_DIR%\..\.."
 )
 
-set "PYTHONPATH=%PROJECT_ROOT%\src;%PROJECT_ROOT%\.venv\Lib\site-packages;%PYTHONPATH%"
+set "VENV_DIR=%PROJECT_ROOT%\.venv"
+set "PYTHON_EXE=%VENV_DIR%\Scripts\python.exe"
+
+if not exist "%PYTHON_EXE%" (
+    echo [compose-pilot] Initializing dedicated virtual environment...
+    python -m venv "%VENV_DIR%"
+    "%PYTHON_EXE%" -m pip install --quiet rich pyyaml
+)
+
+set "PYTHONPATH=%PROJECT_ROOT%\src;%VENV_DIR%\Lib\site-packages"
 set "PYTHONIOENCODING=utf-8"
 
-set "PYTHON_EXE=python"
-if defined VIRTUAL_ENV if exist "%VIRTUAL_ENV%\Scripts\python.exe" (
-    set "PYTHON_EXE=%VIRTUAL_ENV%\Scripts\python.exe"
-    goto :run
-)
-if exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
-    set "PYTHON_EXE=%PROJECT_ROOT%\.venv\Scripts\python.exe"
-    goto :run
-)
-if exist "%LOCALAPPDATA%\Python\bin\python.exe" (
-    set "PYTHON_EXE=%LOCALAPPDATA%\Python\bin\python.exe"
-    goto :run
-)
-
-:run
-"%PYTHON_EXE%" -m compose_pilot %*
+"%PYTHON_EXE%" "%PROJECT_ROOT%\src\__main__.py" %*
 exit /b %ERRORLEVEL%
