@@ -15,8 +15,10 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -88,11 +90,17 @@ public class SecurityConfig {
     }
 
     /**
-     * BearerTokenResolver that returns null for public endpoints, causing OAuth2 filter to skip them.
+     * BearerTokenResolver that cleanly extracts bearer tokens using standard RFC 6750 resolution,
+     * while safely returning null for public endpoints to skip unnecessary token validation.
      */
     @Bean
-    public BearerTokenResolver publicEndpointAwareBearerTokenResolver(
+    @ConditionalOnMissingBean(BearerTokenResolver.class)
+    public BearerTokenResolver bearerTokenResolver(
             final List<PublicEndpointProvider> publicEndpointProviders) {
+        final DefaultBearerTokenResolver defaultResolver = new DefaultBearerTokenResolver();
+        defaultResolver.setAllowFormEncodedBodyParameter(false);
+        defaultResolver.setAllowUriQueryParameter(false);
+
         final Set<String> allEndpoints = new LinkedHashSet<>(Arrays.asList(DEFAULT_PUBLIC_ENDPOINTS));
         if (publicEndpointProviders != null) {
             for (final PublicEndpointProvider provider : publicEndpointProviders) {
@@ -106,12 +114,30 @@ public class SecurityConfig {
         }
         final String[] endpointsArray = allEndpoints.toArray(String[]::new);
         final RequestMatcher publicEndpointsMatcher = buildPublicEndpointsMatcher(endpointsArray);
+
         return request -> {
             if (publicEndpointsMatcher.matches(request)) return null;
+            String token = defaultResolver.resolve(request);
+            if (token != null) return token.strip();
             String authHeader = request.getHeader("Authorization");
-            if (authHeader != null && authHeader.startsWith("Bearer ")) return authHeader.substring(7);
+            if (authHeader != null && authHeader.regionMatches(true, 0, "Bearer", 0, 6)) {
+                String potentialToken = authHeader.substring(6).strip();
+                if (!potentialToken.isBlank()) return potentialToken;
+            }
             return null;
         };
+    }
+
+    /**
+     * Builds a RequestMatcher that matches all public endpoint patterns.
+     * Supports both exact paths and PathPattern-style patterns (/**).
+     */
+    private RequestMatcher buildPublicEndpointsMatcher(String[] endpoints) {
+        if (endpoints == null || endpoints.length == 0) return _ -> false;
+        RequestMatcher[] matchers = Arrays.stream(endpoints)
+                .map(pattern -> PathPatternRequestMatcher.withDefaults().matcher(pattern))
+                .toArray(RequestMatcher[]::new);
+        return new OrRequestMatcher(matchers);
     }
 
     @Bean
@@ -121,6 +147,7 @@ public class SecurityConfig {
             final List<PublicEndpointProvider> publicEndpointProviders,
             final CorrelationIdFilter correlationIdFilter,
             final JwtAuthenticationConverter jwtAuthenticationConverter,
+            final JwtDecoder jwtDecoder,
             final BearerTokenResolver bearerTokenResolver,
             final CorsConfigurationSource corsConfigurationSource) throws Exception {
         log.info("Security: initializing stateless JWT resource server filter chain with RBAC");
@@ -149,11 +176,16 @@ public class SecurityConfig {
                         .requestMatchers(endpointsArray).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .bearerTokenResolver(bearerTokenResolver)  // Use custom resolver that skips public endpoints
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                        .bearerTokenResolver(bearerTokenResolver)
+                        .jwt(jwt -> jwt
+                                .decoder(jwtDecoder)
+                                .jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint((request, response, authException) -> {
-                            log.warn("Security: 401 Unauthorized for {} {} - {}",
-                                    request.getMethod(), request.getRequestURI(), authException.getMessage());
+                            String causeMsg = authException.getCause() != null ? authException.getCause().getMessage() : "none";
+                            log.warn("Security: 401 Unauthorized for {} {} - type: {}, message: {}, cause: {}",
+                                    request.getMethod(), request.getRequestURI(),
+                                    authException.getClass().getSimpleName(),
+                                    authException.getMessage(), causeMsg);
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             response.getWriter().write("""
@@ -172,17 +204,5 @@ public class SecurityConfig {
                 .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
-    }
-
-    /**
-     * Builds a RequestMatcher that matches all public endpoint patterns.
-     * Supports both exact paths and PathPattern-style patterns (/**).
-     */
-    private RequestMatcher buildPublicEndpointsMatcher(String[] endpoints) {
-        if (endpoints == null || endpoints.length == 0) return _ -> false;
-        RequestMatcher[] matchers = Arrays.stream(endpoints)
-                .map(pattern -> PathPatternRequestMatcher.withDefaults().matcher(pattern))
-                .toArray(RequestMatcher[]::new);
-        return new OrRequestMatcher(matchers);
     }
 }

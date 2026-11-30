@@ -54,7 +54,7 @@ public class GenerateTokenImpl implements GenerateToken {
                 .compact();
         return TokenResponse.builder()
                 .accessToken(accessToken)
-                .tokenType("Bearer ")
+                .tokenType("Bearer")
                 .expiresIn(this.tokenProperties.accessToken().expiration())
                 .build();
     }
