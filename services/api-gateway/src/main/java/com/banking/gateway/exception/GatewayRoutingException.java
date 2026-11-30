@@ -1,8 +1,10 @@
 package com.banking.gateway.exception;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+@Getter
 @ResponseStatus(HttpStatus.BAD_GATEWAY)
 public class GatewayRoutingException extends RuntimeException {
 
@@ -13,7 +15,4 @@ public class GatewayRoutingException extends RuntimeException {
         this.routeId = routeId;
     }
 
-    public String getRouteId() {
-        return routeId;
-    }
 }

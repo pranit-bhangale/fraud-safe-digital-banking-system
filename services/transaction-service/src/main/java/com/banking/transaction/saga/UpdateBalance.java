@@ -1,14 +1,16 @@
-package com.banking.transaction.saga.step;
+package com.banking.transaction.saga;
 
 import com.banking.transaction.client.AccountClient;
 import com.banking.transaction.dto.BalanceOperationRequest;
 import com.banking.transaction.dto.BalanceOperationResponse;
-import com.banking.transaction.event.Event;
+import com.banking.transaction.dto.SagaContext;
+import com.banking.transaction.exception.UpdateBalanceException;
 import com.banking.transaction.model.TransactionType;
-import com.banking.transaction.saga.SagaContext;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
 
 /**
  * Step: Update balances after fraud approval in the Saga pipeline.
@@ -19,17 +21,15 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class UpdateBalanceStep {
+public class UpdateBalance {
 
     private final AccountClient accountClient;
 
-    public BigDecimal execute(SagaContext context, Event.PaymentApproved approved) {
+    public void execute(SagaContext context) {
         log.info("[SagaStep:UpdateBalance] [TxnId={}] [SagaId={}] [Type={}] [Amount={}] Executing balance operations",
                 context.referenceNo(), context.sagaId(), context.transactionType(), context.amount());
-
         // Step 1: Debit sender account
         BigDecimal balanceAfter = debitSender(context);
-
         // Step 2: Credit receiver account (for TRANSFER type)
         if (context.transactionType() == TransactionType.TRANSFER && context.receiverAccountNo() != null) {
             try {
@@ -41,10 +41,8 @@ public class UpdateBalanceStep {
                 throw new UpdateBalanceException("Receiver credit failed; sender balance has been refunded: " + ex.getMessage());
             }
         }
-
         log.info("[SagaStep:UpdateBalance] [TxnId={}] [SagaId={}] Balances successfully updated",
                 context.referenceNo(), context.sagaId());
-        return balanceAfter;
     }
 
     private BigDecimal debitSender(SagaContext context) {
@@ -102,16 +100,8 @@ public class UpdateBalanceStep {
                     context.senderAccountNo(), context.referenceNo(), response.message());
             throw new UpdateBalanceException("Critical: Failed to compensate sender debit: " + response.message());
         }
-    }
-        }
 
         log.info("Sender refunded successfully: account={}, newBalance={}",
                 context.senderAccountNo(), response.newBalance());
-    }
-
-    public static class UpdateBalanceException extends RuntimeException {
-        public UpdateBalanceException(String message) {
-            super(message);
-        }
     }
 }

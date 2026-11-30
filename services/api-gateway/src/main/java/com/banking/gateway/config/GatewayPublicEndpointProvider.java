@@ -11,14 +11,18 @@ import org.springframework.context.annotation.Configuration;
 public class GatewayPublicEndpointProvider implements PublicEndpointProvider {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-            "/api/auth/**",
-            "/api/v1/auth/**",
-            "/api/webhooks/**",
-            "/api/v1/webhooks/**",
+            // Auth endpoints - EXACT paths only (no wildcards)
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/v1/auth/login",
+            "/api/v1/auth/register",
+            // Fallback endpoints for circuit breakers
             "/fallback/**",
+            // Actuator endpoints
             "/actuator/health",
             "/actuator/health/**",
             "/actuator/info",
+            // OpenAPI documentation
             "/v3/api-docs/**",
             "/v3/api-docs.yaml",
             "/swagger-ui/**",

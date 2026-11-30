@@ -16,8 +16,15 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
@@ -48,7 +55,7 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnMissingBean(UserDetailsService.class)
     public UserDetailsService userDetailsService() {
-        return username -> {
+        return _ -> {
             throw new UsernameNotFoundException("Stateless OAuth2 Resource Server: User lookup not supported on client microservices");
         };
     }
@@ -59,15 +66,33 @@ public class SecurityConfig {
         return () -> new String[0];
     }
 
+    /**
+     * CORS configuration for browser clients.
+     * Allows configurable origins, methods, headers, and credentials.
+     */
     @Bean
-    @ConditionalOnMissingBean(SecurityFilterChain.class)
-    public SecurityFilterChain filterChain(
-            final HttpSecurity http,
-            final List<PublicEndpointProvider> publicEndpointProviders,
-            final CorrelationIdFilter correlationIdFilter,
-            final JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
-        log.info("Library Security Configuration: Initializing Resource Server SecurityFilterChain with RBAC");
+    @ConditionalOnMissingBean(CorsConfigurationSource.class)
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        // Allow all origins by default - services should override via properties
+        config.setAllowedOriginPatterns(List.of("*"));
+        config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"));
+        config.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Request-ID", "X-Correlation-ID", "Accept", "Origin", "Cache-Control", "X-Requested-With"));
+        config.setExposedHeaders(Arrays.asList("X-Request-ID", "X-Correlation-ID"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
 
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
+    /**
+     * BearerTokenResolver that returns null for public endpoints, causing OAuth2 filter to skip them.
+     */
+    @Bean
+    public BearerTokenResolver publicEndpointAwareBearerTokenResolver(
+            final List<PublicEndpointProvider> publicEndpointProviders) {
         final Set<String> allEndpoints = new LinkedHashSet<>(Arrays.asList(DEFAULT_PUBLIC_ENDPOINTS));
         if (publicEndpointProviders != null) {
             for (final PublicEndpointProvider provider : publicEndpointProviders) {
@@ -80,10 +105,40 @@ public class SecurityConfig {
             }
         }
         final String[] endpointsArray = allEndpoints.toArray(String[]::new);
+        final RequestMatcher publicEndpointsMatcher = buildPublicEndpointsMatcher(endpointsArray);
+        return request -> {
+            if (publicEndpointsMatcher.matches(request)) return null;
+            String authHeader = request.getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) return authHeader.substring(7);
+            return null;
+        };
+    }
 
+    @Bean
+    @ConditionalOnMissingBean(SecurityFilterChain.class)
+    public SecurityFilterChain filterChain(
+            final HttpSecurity http,
+            final List<PublicEndpointProvider> publicEndpointProviders,
+            final CorrelationIdFilter correlationIdFilter,
+            final JwtAuthenticationConverter jwtAuthenticationConverter,
+            final BearerTokenResolver bearerTokenResolver,
+            final CorsConfigurationSource corsConfigurationSource) throws Exception {
+        log.info("Library Security Configuration: Initializing Resource Server SecurityFilterChain with RBAC");
+        final Set<String> allEndpoints = new LinkedHashSet<>(Arrays.asList(DEFAULT_PUBLIC_ENDPOINTS));
+        if (publicEndpointProviders != null) {
+            for (final PublicEndpointProvider provider : publicEndpointProviders) {
+                if (provider != null) {
+                    final String[] endpoints = provider.publicEndpoints();
+                    if (endpoints != null && endpoints.length > 0) {
+                        allEndpoints.addAll(Arrays.asList(endpoints));
+                    }
+                }
+            }
+        }
+        final String[] endpointsArray = allEndpoints.toArray(String[]::new);
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(AbstractHttpConfigurer::disable)
+                .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -94,6 +149,7 @@ public class SecurityConfig {
                         .requestMatchers(endpointsArray).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
+                        .bearerTokenResolver(bearerTokenResolver)  // Use custom resolver that skips public endpoints
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint((request, response, authException) -> {
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
@@ -112,5 +168,17 @@ public class SecurityConfig {
                 .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Builds a RequestMatcher that matches all public endpoint patterns.
+     * Supports both exact paths and PathPattern-style patterns (/**).
+     */
+    private RequestMatcher buildPublicEndpointsMatcher(String[] endpoints) {
+        if (endpoints == null || endpoints.length == 0) return _ -> false;
+        RequestMatcher[] matchers = Arrays.stream(endpoints)
+                .map(pattern -> PathPatternRequestMatcher.withDefaults().matcher(pattern))
+                .toArray(RequestMatcher[]::new);
+        return new OrRequestMatcher(matchers);
     }
 }

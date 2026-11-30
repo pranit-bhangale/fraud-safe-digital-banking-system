@@ -3,9 +3,9 @@ package com.banking.transaction.saga;
 import com.banking.transaction.client.AccountClient;
 import com.banking.transaction.dto.BalanceOperationRequest;
 import com.banking.transaction.dto.BalanceOperationResponse;
+import com.banking.transaction.dto.SagaContext;
 import com.banking.transaction.event.Event;
 import com.banking.transaction.model.TransactionType;
-import com.banking.transaction.saga.step.UpdateBalanceStep;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,13 +23,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class UpdateBalanceStepTest {
+class UpdateBalanceTest {
 
     @Mock
     private AccountClient accountClient;
 
     @InjectMocks
-    private UpdateBalanceStep updateBalanceStep;
+    private UpdateBalance updateBalance;
 
     @Test
     @DisplayName("Forward Flow: Debits sender and credits receiver on fraud approval")
@@ -61,7 +61,7 @@ class UpdateBalanceStepTest {
                         BigDecimal.ZERO, new BigDecimal("500.00"), BigDecimal.ZERO, "Credit OK"
                 ));
 
-        updateBalanceStep.execute(context, approved);
+        updateBalance.execute(context);
 
         verify(accountClient).debitBalance(eq("ACC-1111"), any(BalanceOperationRequest.class));
         verify(accountClient).creditBalance(eq("ACC-2222"), any(BalanceOperationRequest.class));
@@ -105,8 +105,8 @@ class UpdateBalanceStepTest {
                         new BigDecimal("500.00"), new BigDecimal("1000.00"), BigDecimal.ZERO, "Refund OK"
                 ));
 
-        assertThrows(UpdateBalanceStep.UpdateBalanceException.class,
-                () -> updateBalanceStep.execute(context, approved));
+        assertThrows(UpdateBalance.UpdateBalanceException.class,
+                () -> updateBalance.execute(context));
 
         // Verify compensation refund was dispatched to sender
         verify(accountClient).creditBalance(eq("ACC-1111"), any(BalanceOperationRequest.class));

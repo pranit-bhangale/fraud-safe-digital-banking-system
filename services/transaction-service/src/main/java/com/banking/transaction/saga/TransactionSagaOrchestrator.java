@@ -1,13 +1,15 @@
 package com.banking.transaction.saga;
 
+import com.banking.transaction.dto.SagaContext;
 import com.banking.transaction.entity.Saga;
 import com.banking.transaction.entity.Transaction;
 import com.banking.transaction.event.Event;
+import com.banking.transaction.exception.UpdateBalanceException;
+import com.banking.transaction.model.SagaState;
 import com.banking.transaction.model.TransactionStatus;
 import com.banking.transaction.producer.TransactionProducer;
 import com.banking.transaction.repository.SagaRepository;
 import com.banking.transaction.repository.TransactionRepository;
-import com.banking.transaction.saga.step.UpdateBalanceStep;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -32,7 +34,7 @@ public class TransactionSagaOrchestrator {
     private final TransactionRepository transactionRepository;
     private final SagaRepository sagaRepository;
     private final TransactionProducer transactionProducer;
-    private final UpdateBalanceStep updateBalanceStep;
+    private final UpdateBalance updateBalance;
 
     /**
      * Starts the saga for a new transaction.
@@ -130,38 +132,28 @@ public class TransactionSagaOrchestrator {
         sagaRepository.save(saga);
     }
 
-        Transaction transaction = transactionRepository.findByReferenceNo(txnId)
-                .orElseThrow(() -> new IllegalStateException("Transaction not found: " + txnId));
-
-        Saga saga = sagaRepository.findByTransaction(transaction)
-                .orElseThrow(() -> new IllegalStateException("Saga not found for txnId: " + txnId));
-
-        transaction.setRejectionReasons("FRAUD_CHECK_ERROR: " + errorReason);
-        transaction.setStatus(TransactionStatus.FAILED);
-        transactionRepository.save(transaction);
-
-        saga.setSagaState(SagaState.FAILED);
-        saga.setErrorMessage("FRAUD_CHECK_ERROR: " + errorReason);
-        saga.setCompletedAt(Instant.now());
-        sagaRepository.save(saga);
-    }
-
     private void executeUpdateBalanceStep(SagaContext context, Saga saga, Event.PaymentApproved approved) {
-        Transaction transaction = transactionRepository.findByReferenceNo(context.referenceNo()).orElseThrow();
         try {
             log.info("Updating balances for txnId={}, sagaId={}", context.referenceNo(), saga.getId());
-            BigDecimal balanceAfter = updateBalanceStep.execute(context, approved);
+
+            // UpdateBalanceStep.execute() handles compensation internally (throws UpdateBalanceException if compensation fails)
+            updateBalance.execute(context);
+
+            // Get balanceAfter from updated transaction entity
+            Transaction updatedTxn = transactionRepository.findByReferenceNo(context.referenceNo()).orElseThrow();
+            BigDecimal balanceAfter = updatedTxn.getBalanceAfter();
 
             updateSagaState(saga, SagaState.BALANCE_UPDATED);
-            completeSaga(transaction, saga, balanceAfter);
-        } catch (Exception e) {
-            log.error("Update balance step failed for txnId={}: {}", context.referenceNo(), e.getMessage(), e);
-
+            completeSaga(updatedTxn, saga, balanceAfter);
+        } catch (UpdateBalanceException e) {
+            // Compensation already attempted by UpdateBalanceStep - just record failure
+            log.error("Balance update failed for txnId={}: {}", context.referenceNo(), e.getMessage(), e);
             saga.setSagaState(SagaState.FAILED);
             saga.setErrorMessage(e.getMessage());
             saga.setCompletedAt(Instant.now());
             sagaRepository.save(saga);
 
+            Transaction transaction = transactionRepository.findByReferenceNo(context.referenceNo()).orElseThrow();
             transaction.setStatus(TransactionStatus.FAILED);
             transaction.setRejectionReasons(e.getMessage());
             transactionRepository.save(transaction);

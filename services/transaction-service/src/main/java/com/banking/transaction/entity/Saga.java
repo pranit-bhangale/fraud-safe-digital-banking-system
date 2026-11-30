@@ -1,6 +1,6 @@
 package com.banking.transaction.entity;
 
-import com.banking.transaction.saga.SagaState;
+import com.banking.transaction.model.SagaState;
 import com.banking.utility.audit.Auditable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,7 +15,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

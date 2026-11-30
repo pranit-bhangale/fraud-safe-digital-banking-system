@@ -1,8 +1,10 @@
 package com.banking.gateway.exception;
 
+import lombok.Getter;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+@Getter
 @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
 public class RateLimitExceededException extends RuntimeException {
 
@@ -13,7 +15,4 @@ public class RateLimitExceededException extends RuntimeException {
         this.clientKey = clientKey;
     }
 
-    public String getClientKey() {
-        return clientKey;
-    }
 }

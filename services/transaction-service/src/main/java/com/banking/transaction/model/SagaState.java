@@ -1,4 +1,4 @@
-package com.banking.transaction.saga;
+package com.banking.transaction.model;
 
 /**
  * Saga state machine states for transaction processing.
