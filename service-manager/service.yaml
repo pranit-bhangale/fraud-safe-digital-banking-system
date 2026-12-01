@@ -1,12 +1,7 @@
 ---
-# ==============================================================================
-# Service Manager Configuration: Fraud-Safe Digital Banking System
-# Sequential Startup: 1 (Config) -> 2 (Eureka) -> 3 (User) -> 4 (Account) -> 5 (Fraud) -> 6 (Txn) -> 7 (Payment) -> 8 (Notification) -> 9 (Gateway)
-# Sequential Teardown: 9 -> 8 -> 7 -> 6 -> 5 -> 4 -> 3 -> 2 -> 1
-# ==============================================================================
 project_name: "fraud-safe-digital-banking-system"
 project_root: ".."
-delay_between_services: 10  # 10s cooldown timer between consecutive service starts
+delay_between_services: 10
 
 # Global baseline environment injected into every service process
 global_env:
@@ -16,7 +11,7 @@ global_env:
   CONFIG_SERVER_URL: "http://127.0.0.1:8888"
   EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://127.0.0.1:8761/eureka/"
   DB_HOST: "127.0.0.1"
-  DB_PORT: "5434"
+  DB_PORT: "5432"
   DB_USERNAME: "postgres"
   DB_PASSWORD: "postgres"
   REDIS_HOST: "127.0.0.1"
@@ -34,9 +29,10 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8888
     health_url: "http://127.0.0.1:8888/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     env:
       PORT: "8888"
+      GITHUB_REPOSITORY: "/pranit-bhangale/digital-bank-system-configuration"
 
   # 2. Service Registry (Netflix Eureka Discovery Server)
   - name: service-registry
@@ -45,7 +41,7 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8761
     health_url: "http://127.0.0.1:8761/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     env:
       PORT: "8761"
 
@@ -56,9 +52,10 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8081
     health_url: "http://127.0.0.1:8081/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     env:
       PORT: "8081"
+      DB_PASSWORD: "postgres"
 
   # 4. Account Service (Balance & Ledgers)
   - name: account-service
@@ -67,32 +64,34 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8082
     health_url: "http://127.0.0.1:8082/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     env:
       PORT: "8082"
+      DB_PASSWORD: "postgres"
 
   # 5. Fraud Detection Service (Kafka Event Processor)
   - name: fraud-detection
     display_name: "Real-time Fraud Detection Engine"
     directory: "services/fraud-detection"
     exec_start: "gradlew.bat bootRun"
-    port: 8084
-    health_url: "http://127.0.0.1:8084/actuator/health"
-    startup_timeout: 90
+    port: 8083
+    health_url: "http://127.0.0.1:8083/actuator/health"
+    startup_timeout: 300
     env:
-      PORT: "8084"
+      PORT: "8083"
 
   # 6. Transaction Service (Saga Coordinator)
   - name: transaction-service
     display_name: "Transaction & Saga Service"
     directory: "services/transaction-service"
     exec_start: "gradlew.bat bootRun"
-    port: 8083
-    health_url: "http://127.0.0.1:8083/actuator/health"
-    startup_timeout: 90
+    port: 8084
+    health_url: "http://127.0.0.1:8084/actuator/health"
+    startup_timeout: 300
     env:
-      PORT: "8083"
+      PORT: "8084"
       GRPC_PORT: "9090"
+      DB_PASSWORD: "postgres"
 
   # 7. Payment Service
   - name: payment-service
@@ -101,9 +100,10 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8085
     health_url: "http://127.0.0.1:8085/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     env:
       PORT: "8085"
+      DB_PASSWORD: "postgres"
 
   # 8. Notification Service
   - name: notification-service
@@ -112,9 +112,12 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8086
     health_url: "http://127.0.0.1:8086/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     env:
       PORT: "8086"
+      DB_PASSWORD: "postgres"
+      MAIL_USERNAME: "pranitbhangale1453@gmail.com"
+      MAIL_PASSWORD: "zvgbbkuwanmsbamh"
 
   # 9. API Gateway (Ingress proxy & router to all services)
   - name: api-gateway
@@ -123,7 +126,7 @@ local_services:
     exec_start: "gradlew.bat bootRun"
     port: 8080
     health_url: "http://127.0.0.1:8080/actuator/health"
-    startup_timeout: 90
+    startup_timeout: 300
     is_final_check: true
     env:
       PORT: "8080"
@@ -134,7 +137,7 @@ endpoints:
   - "Spring Cloud Config Server:    http://localhost:8888/actuator/health"
   - "User & Auth Service Health:    http://localhost:8081/actuator/health"
   - "Account Service Health:        http://localhost:8082/actuator/health"
-  - "Transaction Service Health:    http://localhost:8083/actuator/health"
-  - "Fraud Detection Health:        http://localhost:8084/actuator/health"
+  - "Fraud Detection Health:        http://localhost:8083/actuator/health"
+  - "Transaction Service Health:    http://localhost:8084/actuator/health"
   - "Payment Service Health:        http://localhost:8085/actuator/health"
   - "Notification Service Health:   http://localhost:8086/actuator/health"

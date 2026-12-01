@@ -144,7 +144,8 @@ public class McpBankingClientService {
         if (client == null) return Collections.emptyList();
         try {
             McpSchema.ListResourcesResult result = client.listResources();
-            return result.resources().stream()
+            return result.resources()
+                    .stream()
                     .map(r -> new McpResourceDto(r.uri(), r.name(), r.mimeType(), r.description()))
                     .toList();
         } catch (Exception ex) {

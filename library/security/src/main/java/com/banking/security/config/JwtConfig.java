@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
@@ -24,15 +25,14 @@ public class JwtConfig {
     public JwtDecoder jwtDecoder(
             @Value("${spring.security.oauth2.resourceserver.jwt.public-key-location:key/public_key.pem}")
             String publicKeyLocation) throws Exception {
-        log.info("Initializing JWT Decoder with public key location: {}", publicKeyLocation);
-        RSAPublicKey publicKey;
-        try {
-            publicKey = LoadKey.loadPublicKey(publicKeyLocation);
-        } catch (Exception ex) {
-            log.warn("Could not load public key from primary path {}. Attempting classpath fallback: classpath:key/public_key.pem",
-                    publicKeyLocation);
-            publicKey = LoadKey.loadPublicKey("classpath:key/public_key.pem");
+        if (publicKeyLocation == null || publicKeyLocation.isBlank()) {
+            throw new IllegalStateException("JWT public key location must not be blank");
         }
-        return NimbusJwtDecoder.withPublicKey(publicKey).build();
+        log.info("Initializing JWT Decoder with public key location: {}", publicKeyLocation);
+        RSAPublicKey publicKey = LoadKey.loadPublicKey(publicKeyLocation);
+        return NimbusJwtDecoder.withPublicKey(publicKey)
+                .signatureAlgorithm(SignatureAlgorithm.RS256)
+                .build();
+
     }
 }

@@ -22,34 +22,11 @@ The platform consists of 9 core Java microservices:
 
 ---
 
-## 🚀 Local Development Quick Start (Zero Docker)
-
-To run the entire system locally without Docker, use the automated sequential bootstrap in `bootstrap/project-bootstrap`:
-
 ### 1. Navigate to the Bootstrap Directory
 ```bash
-cd bootstrap/project-bootstrap
+mkdir key
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private_key.pem
+openssl rsa -pubout -in private_key.pem -out public_key.pem
+openssl rsa -in private_key.pem -noout -modulus | openssl md5
+openssl rsa -pubin -in public_key.pem -noout -modulus | openssl md5
 ```
-
-### 2. Start All Services Sequentially
-```bash
-make setup
-```
-*(Starts services strictly in dependency order `1 -> 2 -> ... -> 9` and verifies each health endpoint before starting the next).*
-
-### 3. Check Service Status
-```bash
-make status
-```
-
-### 4. Stop All Services (Reverse Teardown)
-```bash
-make down
-```
-*(Shuts down services safely in reverse order `9 -> ... -> 1` to halt traffic before core services stop).*
-
----
-
-## 📚 Documentation
-
-For complete step-by-step guides, polyglot configurations, and customization options, see the [Project Bootstrap Documentation](file:///p:/fraud-safe-digital-banking-system/bootstrap/project-bootstrap/README.md).

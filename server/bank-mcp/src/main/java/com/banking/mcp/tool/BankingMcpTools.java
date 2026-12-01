@@ -58,7 +58,8 @@ public class BankingMcpTools {
         log.info("[MCP-TOOL] check_backend_health called for url: {}", url);
         long start = System.currentTimeMillis();
         try {
-            var response = this.restClientBuilder.build().get()
+            var response = this.restClientBuilder.build()
+                    .get()
                     .uri(url)
                     .retrieve()
                     .toBodilessEntity();
