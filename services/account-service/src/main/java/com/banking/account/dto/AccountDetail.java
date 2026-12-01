@@ -46,6 +46,9 @@ public record AccountDetail(
             @Schema(description = "Internal account UUID", example = "a10e8400-e29b-41d4-a716-446655440001")
             UUID id,
 
+            @Schema(description = "Account owner UUID", example = "550e8400-e29b-41d4-a716-446655440000")
+            UUID userId,
+
             @Schema(description = "Public banking account number", example = "ACC-1234567890")
             String accountNo,
 

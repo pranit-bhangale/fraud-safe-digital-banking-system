@@ -1,61 +1,29 @@
 package com.banking.user.store;
 
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
-import java.util.function.LongSupplier;
+import java.util.HexFormat;
 
 /**
- * Thread-safe, in-memory token blacklist with TTL.
+ * Distributed Redis-backed token revocation store with automatic TTL expiration.
+ * Stores SHA-256 hashes of revoked JWTs so raw bearer tokens are never persisted in Redis.
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TokenBlacklist {
 
+    public static final String KEY_PREFIX = "auth:revoked:jwt:";
     private static final Duration MAX_TTL = Duration.ofDays(365);
-    private static final long CLEANUP_INTERVAL_SECONDS = 60;
 
-    private final ConcurrentMap<String, Long> tokens = new ConcurrentHashMap<>();
-
-    private final LongSupplier nanoClock;
-
-    private final ScheduledExecutorService cleaner =
-            Executors.newSingleThreadScheduledExecutor(runnable -> {
-                final Thread thread = new Thread(runnable, "token-blacklist-cleaner");
-                thread.setDaemon(true);
-                return thread;
-            });
-
-    public TokenBlacklist() {
-        this(System::nanoTime);
-    }
-
-    TokenBlacklist(final LongSupplier nanoClock) {
-        this.nanoClock = nanoClock;
-    }
-
-    private static boolean hasExpired(final long expiresAt, final long now) {
-        return now - expiresAt >= 0;
-    }
-
-    @PostConstruct
-    void startCleaner() {
-        this.cleaner.scheduleWithFixedDelay
-                (this::evictExpired, CLEANUP_INTERVAL_SECONDS, CLEANUP_INTERVAL_SECONDS, TimeUnit.SECONDS);
-    }
-
-    @PreDestroy
-    void stopCleaner() {
-        this.cleaner.shutdownNow();
-    }
+    private final StringRedisTemplate redisTemplate;
 
     public void blacklist(final String token, final Duration ttl) {
         if (token == null || token.isBlank()
@@ -63,37 +31,31 @@ public class TokenBlacklist {
             throw new IllegalArgumentException("Invalid token or TTL");
         }
         final Duration effectiveTtl = ttl.compareTo(MAX_TTL) > 0 ? MAX_TTL : ttl;
-        final long expiresAt = this.nanoClock.getAsLong() + effectiveTtl.toNanos();
-        this.tokens.merge(token, expiresAt, (existing, candidate) -> candidate - existing > 0 ? candidate : existing);
+        final String key = buildKey(token);
+        this.redisTemplate.opsForValue().set(key, "revoked", effectiveTtl);
+        log.debug("Blacklisted token hash in Redis with TTL {}s", effectiveTtl.toSeconds());
     }
 
     public boolean isBlacklisted(final String token) {
-        if (token == null) return false;
-        final Long expiresAt = this.tokens.get(token);
-        if (expiresAt == null) return false;
-        if (hasExpired(expiresAt, this.nanoClock.getAsLong())) {
-            this.tokens.remove(token, expiresAt);
+        if (token == null || token.isBlank()) {
             return false;
         }
-        return true;
+        return Boolean.TRUE.equals(this.redisTemplate.hasKey(buildKey(token)));
     }
 
     public void remove(final String token) {
-        if (token != null) {
-            this.tokens.remove(token);
+        if (token != null && !token.isBlank()) {
+            this.redisTemplate.delete(buildKey(token));
         }
     }
 
-    public int size() {
-        return this.tokens.size();
-    }
-
-    void evictExpired() {
+    public static String buildKey(final String token) {
         try {
-            final long now = this.nanoClock.getAsLong();
-            this.tokens.values().removeIf(expiresAt -> hasExpired(expiresAt, now));
-        } catch (final RuntimeException e) {
-            log.error("Token blacklist cleanup failed", e);
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            final byte[] hash = digest.digest(token.strip().getBytes(StandardCharsets.UTF_8));
+            return KEY_PREFIX + HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 algorithm unavailable", ex);
         }
     }
 }

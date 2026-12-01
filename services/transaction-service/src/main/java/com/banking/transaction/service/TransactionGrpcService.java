@@ -69,15 +69,14 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             if (balance.signum() < 0) {
                 throw new IllegalArgumentException("balance must not be negative");
             }
-            Transaction txn = createInitialTransaction(
-                    UUID.fromString(request.getUserId()), UUID.fromString(request.getAccountId()),
+            createInitialTransaction(
+                    UUID.fromString(request.getUserId()),
                     request.getAccountNo(), request.getAccountType(),
                     balance, request.getDescription(),
                     toInstant(request.getTransactionDate())
             );
             observer.onNext(CreateInitialTransactionResponse.newBuilder()
                     .setSuccess(true)
-                    .setTransactionId(txn.getId().toString())
                     .setMessage("Initial transaction created")
                     .build());
             observer.onCompleted();
@@ -131,7 +130,7 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
 
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public Transaction createInitialTransaction(
-            UUID userId, UUID accountId, String accountNo,
+            UUID userId, String accountNo,
             String accountType, BigDecimal balance,
             String description, Instant date
     ) {

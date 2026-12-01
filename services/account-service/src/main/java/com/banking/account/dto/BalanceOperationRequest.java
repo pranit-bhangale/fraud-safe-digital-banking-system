@@ -19,12 +19,9 @@ public record BalanceOperationRequest(
         @NotNull(message = "Saga ID is required")
         UUID sagaId,
 
-        @Schema(description = "Amount to reserve, release, debit, or credit", example = "250.00", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Amount to debit or credit", example = "250.00", requiredMode = Schema.RequiredMode.REQUIRED)
         @NotNull(message = "Amount is required")
         @DecimalMin(value = "0.01", message = "Amount must be strictly greater than zero")
-        BigDecimal amount,
-
-        @Schema(description = "Audit trail operation description", example = "Reserve for pending transaction")
-        String description
+        BigDecimal amount
 ) {
 }

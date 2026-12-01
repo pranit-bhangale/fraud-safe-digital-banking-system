@@ -1,5 +1,6 @@
 package com.banking.security.config;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Configuration(proxyBeanMethods = false)
+@ConditionalOnClass(JwtAuthenticationConverter.class)
 public class JwtAuthConverterConfig {
 
     private static final String ROLE_PREFIX = "ROLE_";

@@ -9,7 +9,7 @@ import java.util.UUID;
 public interface NotificationAuditService {
 
     Optional<UUID> startIfNotSent(
-            String eventId, String source, String destination,
+            String eventId, UUID userId, String source, String destination,
             NotificationType type, NotificationChannel channel
     );
 

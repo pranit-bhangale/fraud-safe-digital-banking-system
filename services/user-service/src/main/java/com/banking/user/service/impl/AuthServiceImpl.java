@@ -63,12 +63,11 @@ public class AuthServiceImpl implements AuthService {
         if (this.userRepository.existsByEmail(request.email())) {
             throw new InvalidRequestException("Email is already in use");
         }
-        RoleType assignedRoleType = request.role() != null ? request.role() : RoleType.CUSTOMER;
-        Role userRole = this.roleRepository.findByName(assignedRoleType)
+        Role userRole = this.roleRepository.findByName(RoleType.CUSTOMER)
                 .orElseGet(() -> this.roleRepository.save(Role.builder()
-                        .id((short) (assignedRoleType == RoleType.ADMIN ? 1 : (assignedRoleType == RoleType.MANAGER ? 2 : 3)))
-                        .name(assignedRoleType)
-                        .description(assignedRoleType.name() + " role")
+                        .id((short) 3)
+                        .name(RoleType.CUSTOMER)
+                        .description(RoleType.CUSTOMER.name() + " role")
                         .build()));
 
         User user = User.builder()
@@ -89,9 +88,9 @@ public class AuthServiceImpl implements AuthService {
         );
         final NotificationEvent event = NotificationEvent.builder()
                 .eventId(Generate.eventId())
+                .userId(user.getId())
                 .type("WELCOME")
                 .source("user-service")
-                .occurredAt(Instant.now())
                 .email(user.getEmail())
                 .data(data)
                 .build();

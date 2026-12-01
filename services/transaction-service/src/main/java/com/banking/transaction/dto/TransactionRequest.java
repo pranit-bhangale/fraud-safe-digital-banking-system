@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 /**
  * Inbound payload for initiating a financial transaction.
@@ -16,9 +15,6 @@ import java.util.UUID;
 @Builder
 @Schema(description = "Transaction initiation payload")
 public record TransactionRequest(
-
-        @Schema(description = "Initiating customer UUID", example = "550e8400-e29b-41d4-a716-446655440000")
-        UUID userId,
 
         @Schema(description = "Sender account number", example = "ACC-1234567890", requiredMode = Schema.RequiredMode.REQUIRED)
         @NotBlank(message = "Sender account number is required")

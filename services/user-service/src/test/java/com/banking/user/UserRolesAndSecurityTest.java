@@ -10,9 +10,7 @@ import com.banking.user.repository.RoleRepository;
 import com.banking.user.repository.UserRepository;
 import com.banking.user.security.service.ExtractClaim;
 import com.banking.user.security.service.GenerateToken;
-import com.banking.user.security.store.TokenBlacklist;
 import com.banking.user.service.impl.AuthServiceImpl;
-import com.banking.user.service.impl.UserDetailServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,7 +68,7 @@ class UserRolesAndSecurityTest {
     void shouldRegisterWithDefaultCustomerRole() {
         RegistrationRequest request = new RegistrationRequest(
                 "Jane", "Doe", "janedoe", "jane@example.com",
-                "StrongP@ss123", "StrongP@ss123", RoleType.CUSTOMER
+                "StrongP@ss123", "StrongP@ss123"
         );
 
         Role customerRole = Role.builder().id((short) 3).name(RoleType.CUSTOMER).build();

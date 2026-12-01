@@ -24,20 +24,14 @@ public record Event(
             String senderAccountNo,
             String receiverAccountNo,
             BigDecimal amount,
-            String accountType,
-            long createdAtMs
+            String accountType
     ) {
     }
 
     @Builder
     public record PaymentApproved(
             String txnId,
-            String senderAccountNo,
-            String receiverAccountNo,
-            BigDecimal amount,
-            String accountType,
-            int riskScore,
-            long approvedAtMs
+            int riskScore
     ) {
     }
 

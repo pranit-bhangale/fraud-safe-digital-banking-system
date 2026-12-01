@@ -33,7 +33,7 @@ REM ---------- Pre-flight checks ----------
 where psql >nul 2>nul || (echo [ERROR] psql not found in PATH & goto :fail)
 if not exist dummy_data.sql (echo [ERROR] dummy_data.sql not found in %CD% & goto :fail)
 
-echo [0/9] Checking database connections...
+echo [0/11] Checking database connections...
 for %%D in (%DB_USER% %DB_ACCOUNT% %DB_TRANSACTION% %DB_PAYMENT% %DB_NOTIFICATION%) do (
     psql -d %%D -tAc "SELECT 1" >nul 2>nul
     if errorlevel 1 (
@@ -46,7 +46,7 @@ for %%D in (%DB_USER% %DB_ACCOUNT% %DB_TRANSACTION% %DB_PAYMENT% %DB_NOTIFICATIO
 echo.
 
 REM ---------- 1. Deploy ----------
-echo [1/9] Deploying procedures to all 5 databases...
+echo [1/11] Deploying procedures to all 5 databases...
 set PGOPTIONS=-c client_min_messages=warning
 for %%D in (%DB_USER% %DB_ACCOUNT% %DB_TRANSACTION% %DB_PAYMENT% %DB_NOTIFICATION%) do (
     %PSQL% -d %%D -f dummy_data.sql || goto :fail
@@ -55,31 +55,37 @@ for %%D in (%DB_USER% %DB_ACCOUNT% %DB_TRANSACTION% %DB_PAYMENT% %DB_NOTIFICATIO
 set PGOPTIONS=
 echo.
 
-REM ---------- 2-4. FDW ----------
-echo [2/9] FDW: %DB_ACCOUNT% -^> %DB_USER%
-%PSQL% -d %DB_ACCOUNT% -c "CALL setup_fdw_account_db('%PG_HOST%', %PG_PORT%, '%DB_USER%', '%PG_USER%', '%PG_PASSWORD%');" || goto :fail
+REM ---------- 2-5. FDW ----------
+echo [2/11] FDW: %DB_ACCOUNT% -^> %DB_USER%, %DB_TRANSACTION%
+%PSQL% -d %DB_ACCOUNT% -c "CALL setup_fdw_account_db('%PG_HOST%', %PG_PORT%, '%DB_USER%', '%DB_TRANSACTION%', '%PG_USER%', '%PG_PASSWORD%');" || goto :fail
 
-echo [3/9] FDW: %DB_TRANSACTION% -^> %DB_ACCOUNT%
+echo [3/11] FDW: %DB_TRANSACTION% -^> %DB_ACCOUNT%
 %PSQL% -d %DB_TRANSACTION% -c "CALL setup_fdw_transaction_db('%PG_HOST%', %PG_PORT%, '%DB_ACCOUNT%', '%PG_USER%', '%PG_PASSWORD%');" || goto :fail
 
-echo [4/9] FDW: %DB_PAYMENT% -^> %DB_ACCOUNT%, %DB_TRANSACTION%
+echo [4/11] FDW: %DB_PAYMENT% -^> %DB_ACCOUNT%, %DB_TRANSACTION%
 %PSQL% -d %DB_PAYMENT% -c "CALL setup_fdw_payment_db('%PG_HOST%', %PG_PORT%, '%DB_ACCOUNT%', '%DB_TRANSACTION%', '%PG_USER%', '%PG_PASSWORD%');" || goto :fail
+
+echo [5/11] FDW: %DB_NOTIFICATION% -^> %DB_USER%
+%PSQL% -d %DB_NOTIFICATION% -c "CALL setup_fdw_notification_db('%PG_HOST%', %PG_PORT%, '%DB_USER%', '%PG_USER%', '%PG_PASSWORD%');" || goto :fail
 echo.
 
-REM ---------- 5-9. Data ----------
-echo [5/9] Generating users...
-%PSQL% -d %DB_USER% -c "CALL generate_all_users();" || goto :fail
+REM ---------- 6-11. Data ----------
+echo [6/11] Generating 1000 users...
+%PSQL% -d %DB_USER% -c "CALL generate_all_users(1000);" || goto :fail
 
-echo [6/9] Generating accounts...
+echo [7/11] Generating accounts...
 %PSQL% -d %DB_ACCOUNT% -c "CALL generate_all_accounts();" || goto :fail
 
-echo [7/9] Generating transactions (slowest step, progress shown below)...
+echo [8/11] Generating transactions, sagas, and saga steps...
 %PSQL% -d %DB_TRANSACTION% -c "CALL generate_all_transactions();" || goto :fail
 
-echo [8/9] Generating payments and webhooks...
+echo [9/11] Generating processed transactions in account_db...
+%PSQL% -d %DB_ACCOUNT% -c "CALL generate_processed_transactions();" || goto :fail
+
+echo [10/11] Generating payments and webhooks...
 %PSQL% -d %DB_PAYMENT% -c "CALL generate_payment_orders();" || goto :fail
 
-echo [9/9] Generating notification audits...
+echo [11/11] Generating notification audits...
 %PSQL% -d %DB_NOTIFICATION% -c "CALL generate_notification_audits(5000);" || goto :fail
 
 REM ---------- Summary ----------

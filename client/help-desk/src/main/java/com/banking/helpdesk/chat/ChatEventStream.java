@@ -36,6 +36,10 @@ public class ChatEventStream {
         return this.observer;
     }
 
+    public boolean hasInvokedTools() {
+        return this.observer.hasInvokedTools();
+    }
+
     public ServerSentEvent<String> token(String token) {
         try {
             return sse(StreamEventConstant.EVENT_TOKEN, this.json.writeValueAsString(token));

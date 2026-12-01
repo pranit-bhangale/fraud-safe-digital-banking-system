@@ -1,6 +1,5 @@
 package com.banking.user.dto;
 
-import com.banking.user.model.RoleType;
 import com.banking.utility.annotation.PasswordMatches;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -39,14 +38,6 @@ public record RegistrationRequest(
 
         @Schema(description = "Password confirmation match", example = "Password123!", requiredMode = Schema.RequiredMode.REQUIRED)
         @NotBlank(message = "Confirm password is required")
-        String confirmPassword,
-
-        @Schema(description = "Account role type", example = "CUSTOMER", defaultValue = "CUSTOMER")
-        RoleType role
+        String confirmPassword
 ) {
-    public RegistrationRequest {
-        if (role == null) {
-            role = RoleType.CUSTOMER;
-        }
-    }
 }

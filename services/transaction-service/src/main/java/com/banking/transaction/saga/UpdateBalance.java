@@ -50,7 +50,6 @@ public class UpdateBalance {
                 .transactionId(context.transactionId())
                 .sagaId(context.sagaId())
                 .amount(context.amount())
-                .description("Debit for " + context.transactionType().name())
                 .build();
 
         BalanceOperationResponse response = accountClient.debitBalance(context.senderAccountNo(), request);
@@ -69,7 +68,6 @@ public class UpdateBalance {
                 .transactionId(context.transactionId())
                 .sagaId(context.sagaId())
                 .amount(context.amount())
-                .description("Credit for TRANSFER from " + context.senderAccountNo())
                 .build();
 
         BalanceOperationResponse response = accountClient.creditBalance(context.receiverAccountNo(), request);
@@ -90,7 +88,6 @@ public class UpdateBalance {
                 .transactionId(context.transactionId())
                 .sagaId(context.sagaId())
                 .amount(context.amount())
-                .description("Compensating refund for failed transfer " + context.referenceNo())
                 .build();
 
         BalanceOperationResponse response = accountClient.creditBalance(context.senderAccountNo(), request);

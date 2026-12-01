@@ -34,6 +34,10 @@ public class ToolCallObservingAdvisor implements CallAdvisor, StreamAdvisor {
         this.listener = listener;
     }
 
+    public boolean hasInvokedTools() {
+        return !this.started.isEmpty() || !this.completed.isEmpty();
+    }
+
     @Override
     public @NonNull Flux<ChatClientResponse> adviseStream(@NonNull ChatClientRequest request, StreamAdvisorChain chain) {
         emitCompletions(request);

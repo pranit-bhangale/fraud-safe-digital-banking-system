@@ -115,9 +115,9 @@ local_services:
     startup_timeout: 300
     env:
       PORT: "8086"
-      DB_PASSWORD: "postgres"
-      MAIL_USERNAME: "pranitbhangale1453@gmail.com"
-      MAIL_PASSWORD: "zvgbbkuwanmsbamh"
+      DB_PASSWORD: "${DB_PASSWORD:postgres}"
+      MAIL_USERNAME: "${MAIL_USERNAME:}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:}"
 
   # 9. API Gateway (Ingress proxy & router to all services)
   - name: api-gateway

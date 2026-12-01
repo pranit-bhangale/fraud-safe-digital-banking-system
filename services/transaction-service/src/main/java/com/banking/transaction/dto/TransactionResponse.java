@@ -17,9 +17,6 @@ import java.util.UUID;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Transaction execution and status response")
 public record TransactionResponse(
-        @Schema(description = "Whether the request was accepted or succeeded", example = "true")
-        boolean status,
-
         @Schema(description = "Transaction unique UUID", example = "660e8400-e29b-41d4-a716-446655440001")
         UUID transactionId,
 

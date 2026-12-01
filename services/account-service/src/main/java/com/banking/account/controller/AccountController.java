@@ -39,7 +39,7 @@ public class AccountController {
 
     @PostMapping(version = "v1")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER', 'ADMIN')")
-    @Operation(summary = "Create New Bank Account", description = "Creates a new CHECKING, SAVINGS, or CREDIT bank account for a validated customer.")
+    @Operation(summary = "Create New Bank Account", description = "Creates a new SAVING, CURRENT, BUSINESS, SALARY, or FIXED_DEPOSIT bank account for a validated customer.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Account created successfully", content = @Content(schema = @Schema(example = "{\"success\":true,\"message\":\"Account Created Successfully.\",\"accountNo\":\"ACC-1234567890\"}"))),
             @ApiResponse(responseCode = "400", description = "Initial balance below minimum required or invalid type", content = @Content),
@@ -70,36 +70,6 @@ public class AccountController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return ResponseEntity.ok(this.accountService.fetchAccountDetail(accountNo, page, size));
-    }
-
-    // Saga balance operations (restricted high-privilege internal balance operations)
-    @PostMapping(value = "/{accountNo}/balance/reserve", version = "v1")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or @internalSecurityEvaluator.isInternalRequest()")
-    @Operation(summary = "Reserve Balance (Saga Step)", description = "Locks funds from available balance into reserved status during distributed transaction processing.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Balance reserved", content = @Content(schema = @Schema(implementation = BalanceOperationResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Insufficient funds", content = @Content)
-    })
-    public ResponseEntity<BalanceOperationResponse> reserveBalance(
-            @Parameter(description = "Account number", required = true)
-            @PathVariable String accountNo,
-            @Valid @RequestBody BalanceOperationRequest request
-    ) {
-        return ResponseEntity.ok(this.accountService.reserveBalance(accountNo, request));
-    }
-
-    @PostMapping(value = "/{accountNo}/balance/release", version = "v1")
-    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or @internalSecurityEvaluator.isInternalRequest()")
-    @Operation(summary = "Release Reservation (Saga Rollback)", description = "Releases reserved funds back into available balance when a transaction is aborted or compensated.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Reservation released", content = @Content(schema = @Schema(implementation = BalanceOperationResponse.class)))
-    })
-    public ResponseEntity<BalanceOperationResponse> releaseReservation(
-            @Parameter(description = "Account number", required = true)
-            @PathVariable String accountNo,
-            @Valid @RequestBody BalanceOperationRequest request
-    ) {
-        return ResponseEntity.ok(this.accountService.releaseReservation(accountNo, request));
     }
 
     @PostMapping(value = "/{accountNo}/balance/debit", version = "v1")

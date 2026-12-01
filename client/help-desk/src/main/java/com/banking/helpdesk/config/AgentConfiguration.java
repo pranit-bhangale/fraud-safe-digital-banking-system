@@ -4,10 +4,16 @@ import com.banking.helpdesk.constant.AiConstant;
 import com.banking.helpdesk.guardrail.advisor.StrictGuardrailAdvisor;
 import com.banking.helpdesk.guardrail.properties.GuardrailProperties;
 import com.banking.helpdesk.guardrail.service.GuardrailService;
+import com.banking.helpdesk.security.AuthPropagatingToolCallback;
+import com.banking.helpdesk.security.McpAuthContext;
+import com.banking.security.service.ServiceTokenConstants;
+import com.banking.security.service.ServiceTokenProvider;
+import io.modelcontextprotocol.client.transport.customizer.McpSyncHttpClientRequestCustomizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
@@ -23,6 +29,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -103,10 +110,33 @@ public class AgentConfiguration {
                 .defaultAdvisors(outputGuardrailAdvisor);
 
         mcpToolCallbackProvider.ifAvailable(provider -> {
-            log.info("[MCP-CLIENT] Registering MCP Tool Callbacks from connected server with ChatClient");
-            clientBuilder.defaultTools(provider);
+            ToolCallback[] wrappedCallbacks = Arrays.stream(provider.getToolCallbacks())
+                    .map(AuthPropagatingToolCallback::new)
+                    .toArray(ToolCallback[]::new);
+            log.info("[MCP-CLIENT] Registering {} auth-propagating MCP tool callbacks with ChatClient",
+                    wrappedCallbacks.length);
+            clientBuilder.defaultToolCallbacks(wrappedCallbacks);
         });
 
         return clientBuilder.build();
+    }
+
+    /**
+     * Attaches the authenticated user's Bearer JWT (when active) and a classpath-signed
+     * service token on every outgoing HTTP request to {@code bank-mcp}.
+     */
+    @Bean
+    public McpSyncHttpClientRequestCustomizer mcpUserAuthRequestCustomizer(
+            final ServiceTokenProvider serviceTokenProvider) {
+        return (builder, method, endpoint, body, context) -> {
+            final String userAuthorization = McpAuthContext.resolveCurrentAuthorization();
+            if (userAuthorization != null && !userAuthorization.isBlank()) {
+                builder.setHeader(ServiceTokenConstants.AUTHORIZATION_HEADER, userAuthorization);
+            }
+            builder.setHeader(
+                    ServiceTokenConstants.SERVICE_TOKEN_HEADER,
+                    ServiceTokenConstants.BEARER_PREFIX + serviceTokenProvider.getServiceToken()
+            );
+        };
     }
 }

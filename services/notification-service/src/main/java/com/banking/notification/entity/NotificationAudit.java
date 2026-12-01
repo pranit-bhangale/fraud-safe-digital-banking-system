@@ -41,6 +41,9 @@ public class NotificationAudit {
     @Column(name = "event_id", nullable = false, length = 64)
     private String eventId;
 
+    @Column(name = "user_id")
+    private UUID userId;
+
     @Column(name = "source", nullable = false)
     private String source;
 

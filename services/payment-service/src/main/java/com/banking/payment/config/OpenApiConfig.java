@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration;
         info = @Info(
                 title = "Payment Gateway Service API",
                 version = "v1",
-                description = "Production-grade merchant payment order creation, checkout processing, and HMAC-signed webhook notification management.",
+                description = "Merchant payment order creation, checkout processing, and pluggable payment gateway/event notifications.",
                 contact = @Contact(name = "Digital Banking Architecture Team", email = "architecture@bank.com")
         ),
         security = @SecurityRequirement(name = "BearerAuth")

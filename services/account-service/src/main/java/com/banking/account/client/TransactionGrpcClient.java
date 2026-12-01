@@ -43,7 +43,6 @@ public class TransactionGrpcClient {
         return CompletableFuture.supplyAsync(() -> {
             CreateInitialTransactionRequest request = CreateInitialTransactionRequest.newBuilder()
                     .setUserId(account.getUserId().toString())
-                    .setAccountId(account.getId().toString())
                     .setAccountNo(account.getAccountNo())
                     .setAccountType(account.getAccountType().name())
                     .setBalance(account.getBalance().toPlainString())

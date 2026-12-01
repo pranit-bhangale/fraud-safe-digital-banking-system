@@ -1,8 +1,10 @@
 package com.banking.gateway.filter;
 
+import com.banking.security.service.ServiceTokenConstants;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
@@ -16,7 +18,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -45,22 +50,65 @@ public class UserContextForwardingFilter extends OncePerRequestFilter {
     private static final String USER_ROLES_ATTR = "X-User-Roles";
     private static final String USER_PERMISSIONS_ATTR = "X-User-Permissions";
     private static final String USER_AUTHORITIES_ATTR = "X-User-Authorities";
+    private static final Set<String> STRIPPED_HEADERS = Set.of(
+            "x-internal-service",
+            ServiceTokenConstants.SERVICE_TOKEN_HEADER.toLowerCase(),
+            "x-user-id",
+            "x-user-name",
+            "x-user-roles",
+            "x-user-permissions",
+            "x-user-authorities"
+    );
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
+        HttpServletRequest sanitizedRequest = new HeaderSanitizingRequestWrapper(request, STRIPPED_HEADERS);
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication instanceof JwtAuthenticationToken jwtAuth) {
             Jwt jwt = jwtAuth.getToken();
-            addUserAttributes(request, jwt);
+            addUserAttributes(sanitizedRequest, jwt);
             log.debug("Added user context attributes for: {}", jwt.getSubject());
         } else {
             log.trace("No JWT authentication in context for: {}", request.getRequestURI());
         }
 
-        filterChain.doFilter(request, response);
+        filterChain.doFilter(sanitizedRequest, response);
+    }
+
+    private static final class HeaderSanitizingRequestWrapper extends HttpServletRequestWrapper {
+        private final Set<String> blockedHeaders;
+
+        private HeaderSanitizingRequestWrapper(HttpServletRequest request, Set<String> blockedHeaders) {
+            super(request);
+            this.blockedHeaders = blockedHeaders;
+        }
+
+        @Override
+        public String getHeader(String name) {
+            if (name != null && blockedHeaders.contains(name.toLowerCase())) {
+                return null;
+            }
+            return super.getHeader(name);
+        }
+
+        @Override
+        public Enumeration<String> getHeaders(String name) {
+            if (name != null && blockedHeaders.contains(name.toLowerCase())) {
+                return Collections.emptyEnumeration();
+            }
+            return super.getHeaders(name);
+        }
+
+        @Override
+        public Enumeration<String> getHeaderNames() {
+            List<String> filtered = Collections.list(super.getHeaderNames()).stream()
+                    .filter(name -> name != null && !blockedHeaders.contains(name.toLowerCase()))
+                    .toList();
+            return Collections.enumeration(filtered);
+        }
     }
 
     private void addUserAttributes(HttpServletRequest request, Jwt jwt) {

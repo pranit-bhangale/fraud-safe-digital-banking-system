@@ -62,7 +62,7 @@ public class PaymentController {
 
     @PostMapping(value = "/{orderReference}/pay", version = "v1")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER', 'ADMIN')")
-    @Operation(summary = "Process Payment Checkout", description = "Settles a payment order, marks it COMPLETED, prints verification details, and triggers merchant webhooks.")
+    @Operation(summary = "Process Payment Checkout", description = "Settles a payment order through the configured PaymentGateway, persists status, and prints final payment details to console.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Payment successfully processed", content = @Content(schema = @Schema(implementation = PaymentOrderResponse.class))),
             @ApiResponse(responseCode = "400", description = "Order already completed or invalid state", content = @Content)

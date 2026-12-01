@@ -2,7 +2,6 @@ package com.banking.transaction.dto;
 
 import com.banking.transaction.entity.Saga;
 import com.banking.transaction.entity.Transaction;
-import com.banking.transaction.model.SagaState;
 import com.banking.transaction.model.TransactionType;
 import lombok.Builder;
 
@@ -24,10 +23,7 @@ public record SagaContext(
         TransactionType transactionType,
         BigDecimal amount,
         String accountType,
-        String description,
-        SagaState currentState,
-        long startedAt,
-        long updatedAt
+        String description
 ) {
 
     public static SagaContext fromTransactionAndSaga(Transaction transaction, Saga saga) {
@@ -41,19 +37,7 @@ public record SagaContext(
                 transaction.getType(),
                 transaction.getAmount(),
                 transaction.getAccountType(),
-                transaction.getDescription(),
-                saga.getSagaState(),
-                saga.getCreatedAt().toEpochMilli(),
-                System.currentTimeMillis()
-        );
-    }
-
-    public SagaContext withState(SagaState newState) {
-        return new SagaContext(
-                sagaId, transactionId, referenceNo, userId,
-                senderAccountNo, receiverAccountNo, transactionType,
-                amount, accountType, description,
-                newState, startedAt, System.currentTimeMillis()
+                transaction.getDescription()
         );
     }
 }

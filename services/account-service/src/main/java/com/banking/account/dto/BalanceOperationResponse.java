@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@Schema(description = "Result of a balance mutation or reservation operation")
+@Schema(description = "Result of a balance mutation operation")
 public record BalanceOperationResponse(
         @Schema(description = "Whether the balance operation succeeded", example = "true")
         boolean success,
@@ -23,50 +23,34 @@ public record BalanceOperationResponse(
         @Schema(description = "Target account number", example = "ACC-1234567890")
         String accountNo,
 
-        @Schema(description = "Account balance prior to operation", example = "1000.00")
-        BigDecimal previousBalance,
-
         @Schema(description = "Account balance after operation", example = "750.00")
         BigDecimal newBalance,
-
-        @Schema(description = "Current reserved balance", example = "0.00")
-        BigDecimal reservedBalance,
-
-        @Schema(description = "Available spendable balance", example = "750.00")
-        BigDecimal availableBalance,
 
         @Schema(description = "Status or failure message", example = "Balance operation executed successfully")
         String message
 ) {
     public static BalanceOperationResponse success(
             UUID transactionId, UUID sagaId, String accountNo,
-            BigDecimal previousBalance, BigDecimal newBalance,
-            BigDecimal reservedBalance, String message) {
+            BigDecimal newBalance, String message) {
         return BalanceOperationResponse.builder()
                 .success(true)
                 .transactionId(transactionId)
                 .sagaId(sagaId)
                 .accountNo(accountNo)
-                .previousBalance(previousBalance)
                 .newBalance(newBalance)
-                .reservedBalance(reservedBalance)
-                .availableBalance(newBalance.subtract(reservedBalance))
                 .message(message)
                 .build();
     }
 
     public static BalanceOperationResponse failure(
             UUID transactionId, UUID sagaId, String accountNo,
-            BigDecimal currentBalance, BigDecimal reservedBalance, String message) {
+            BigDecimal currentBalance, String message) {
         return BalanceOperationResponse.builder()
                 .success(false)
                 .transactionId(transactionId)
                 .sagaId(sagaId)
                 .accountNo(accountNo)
-                .previousBalance(currentBalance)
                 .newBalance(currentBalance)
-                .reservedBalance(reservedBalance)
-                .availableBalance(currentBalance.subtract(reservedBalance))
                 .message(message)
                 .build();
     }

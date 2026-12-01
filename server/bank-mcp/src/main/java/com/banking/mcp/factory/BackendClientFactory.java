@@ -2,6 +2,7 @@ package com.banking.mcp.factory;
 
 import com.banking.mcp.exception.BackendException;
 import com.banking.mcp.properties.BackendProperties;
+import com.banking.security.service.ServiceAuthRestClientInterceptor;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.apache.hc.client5.http.config.ConnectionConfig;
@@ -29,6 +30,7 @@ public class BackendClientFactory {
 
     private final RestClient.Builder restClientBuilder;
     private final BackendProperties properties;
+    private final ServiceAuthRestClientInterceptor serviceAuthInterceptor;
     private final List<CloseableHttpClient> httpClients = new CopyOnWriteArrayList<>();
 
     public <T> T create(String name, Class<T> apiType) {
@@ -80,6 +82,7 @@ public class BackendClientFactory {
         RestClient client = restClientBuilder.clone()
                 .baseUrl(cfg.baseUrl())
                 .requestFactory(new HttpComponentsClientHttpRequestFactory(httpClient))
+                .requestInterceptor(serviceAuthInterceptor)
                 .defaultStatusHandler(HttpStatusCode::isError, (req, res) -> {
                     throw new BackendException(name, res.getStatusCode().value());
                 })

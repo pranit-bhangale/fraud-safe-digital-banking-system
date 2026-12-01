@@ -41,6 +41,9 @@ public class ProcessedTransaction extends Auditable {
     @Column(name = "saga_id", nullable = false)
     private UUID sagaId;
 
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
     @Column(name = "account_no", nullable = false, length = 20)
     private String accountNo;
 

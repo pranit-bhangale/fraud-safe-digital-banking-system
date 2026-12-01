@@ -4,6 +4,8 @@ import com.banking.security.endpoints.PublicEndpointProvider;
 import com.banking.security.filter.CorrelationIdFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,6 +37,7 @@ import java.util.Set;
 
 @Slf4j
 @Configuration(proxyBeanMethods = false)
+@ConditionalOnClass({SecurityFilterChain.class, JwtDecoder.class})
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
@@ -74,12 +77,15 @@ public class SecurityConfig {
      */
     @Bean
     @ConditionalOnMissingBean(CorsConfigurationSource.class)
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${banking.security.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
+            final List<String> allowedOriginPatterns) {
         CorsConfiguration config = new CorsConfiguration();
-        // Allow all origins by default - services should override via properties
-        config.setAllowedOriginPatterns(List.of("*"));
+        config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"));
-        config.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Request-ID", "X-Correlation-ID", "Accept", "Origin", "Cache-Control", "X-Requested-With"));
+        config.setAllowedHeaders(Arrays.asList(
+                "Authorization", "Content-Type", "X-Request-ID", "X-Correlation-ID",
+                "X-API-Version", "Accept", "Origin", "Cache-Control", "X-Requested-With"));
         config.setExposedHeaders(Arrays.asList("X-Request-ID", "X-Correlation-ID"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);

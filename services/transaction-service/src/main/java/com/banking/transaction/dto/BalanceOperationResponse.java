@@ -16,10 +16,7 @@ public record BalanceOperationResponse(
         UUID transactionId,
         UUID sagaId,
         String accountNo,
-        BigDecimal previousBalance,
         BigDecimal newBalance,
-        BigDecimal reservedBalance,
-        BigDecimal availableBalance,
         String message
 ) {
 
@@ -27,9 +24,7 @@ public record BalanceOperationResponse(
             UUID transactionId,
             UUID sagaId,
             String accountNo,
-            BigDecimal previousBalance,
             BigDecimal newBalance,
-            BigDecimal reservedBalance,
             String message
     ) {
         return BalanceOperationResponse.builder()
@@ -37,10 +32,7 @@ public record BalanceOperationResponse(
                 .transactionId(transactionId)
                 .sagaId(sagaId)
                 .accountNo(accountNo)
-                .previousBalance(previousBalance)
                 .newBalance(newBalance)
-                .reservedBalance(reservedBalance)
-                .availableBalance(newBalance != null && reservedBalance != null ? newBalance.subtract(reservedBalance) : newBalance)
                 .message(message)
                 .build();
     }
@@ -50,7 +42,6 @@ public record BalanceOperationResponse(
             UUID sagaId,
             String accountNo,
             BigDecimal currentBalance,
-            BigDecimal reservedBalance,
             String message
     ) {
         return BalanceOperationResponse.builder()
@@ -58,10 +49,7 @@ public record BalanceOperationResponse(
                 .transactionId(transactionId)
                 .sagaId(sagaId)
                 .accountNo(accountNo)
-                .previousBalance(currentBalance)
                 .newBalance(currentBalance)
-                .reservedBalance(reservedBalance)
-                .availableBalance(currentBalance != null && reservedBalance != null ? currentBalance.subtract(reservedBalance) : currentBalance)
                 .message(message)
                 .build();
     }

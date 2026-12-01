@@ -39,6 +39,9 @@ public class PaymentOrder {
     @Column(nullable = false)
     private UUID merchantId;
 
+    @Column(name = "user_id", nullable = false)
+    private UUID userId;
+
     @Column(nullable = false, length = 20)
     private String customerAccountNo;
 

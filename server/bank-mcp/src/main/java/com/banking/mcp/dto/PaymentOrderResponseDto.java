@@ -14,6 +14,7 @@ public record PaymentOrderResponseDto(
         UUID id,
         String orderReference,
         UUID merchantId,
+        UUID userId,
         String customerAccountNo,
         BigDecimal amount,
         String currency,

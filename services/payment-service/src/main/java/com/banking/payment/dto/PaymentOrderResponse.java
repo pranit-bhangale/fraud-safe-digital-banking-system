@@ -20,6 +20,9 @@ public record PaymentOrderResponse(
         @Schema(description = "Merchant unique UUID", example = "990e8400-e29b-41d4-a716-446655440004")
         UUID merchantId,
 
+        @Schema(description = "Authenticated user UUID who created the payment order", example = "550e8400-e29b-41d4-a716-446655440000")
+        UUID userId,
+
         @Schema(description = "Customer account number", example = "ACC-1234567890")
         String customerAccountNo,
 

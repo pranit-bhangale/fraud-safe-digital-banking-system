@@ -136,12 +136,7 @@ public class FraudDetectionService implements FraudDetector {
         Event ack = Event.builder()
                 .approved(Event.PaymentApproved.builder()
                         .txnId(request.txnId())
-                        .senderAccountNo(request.senderAccountNo())
-                        .receiverAccountNo(request.receiverAccountNo())
-                        .amount(request.amount())
-                        .accountType(request.accountType())
                         .riskScore(score)
-                        .approvedAtMs(System.currentTimeMillis())
                         .build())
                 .build();
         return DetectionResult.builder()

@@ -12,10 +12,6 @@ public interface AccountService {
 
     AccountDetail fetchAccountDetail(String accountNo, int page, int size);
 
-    BalanceOperationResponse reserveBalance(String accountNo, @Valid BalanceOperationRequest request);
-
-    BalanceOperationResponse releaseReservation(String accountNo, @Valid BalanceOperationRequest request);
-
     BalanceOperationResponse debitBalance(String accountNo, @Valid BalanceOperationRequest request);
 
     BalanceOperationResponse creditBalance(String accountNo, @Valid BalanceOperationRequest request);

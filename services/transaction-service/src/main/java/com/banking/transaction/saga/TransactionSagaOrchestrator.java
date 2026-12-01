@@ -173,7 +173,6 @@ public class TransactionSagaOrchestrator {
                         .receiverAccountNo(context.receiverAccountNo() != null ? context.receiverAccountNo() : "N/A")
                         .amount(context.amount())
                         .accountType(context.accountType())
-                        .createdAtMs(System.currentTimeMillis())
                         .build())
                 .build();
 
