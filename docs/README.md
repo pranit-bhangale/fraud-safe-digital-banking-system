@@ -37,8 +37,8 @@ docker-compose up -d
 
 - `architectures/ARCHITECTURE.md` - System architecture diagram and flow
 - `data.md` - Postman test data and API specifications
-- `docker-compose.yaml` - Core infrastructure services
-- `docker-compose-messaging.yaml` - Messaging infrastructure (Kafka, RabbitMQ, Redis)
+- `../infrastructure/docker/docker-compose.yaml` - Core infrastructure services
+- `../infrastructure/docker/docker-compose-messaging.yaml` - Messaging infrastructure (Kafka, RabbitMQ, Redis)
 
 ## API Testing
 

@@ -13,13 +13,15 @@ services:
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${DB_NAME:-bank}
+      POSTGRES_DB: ${DB_NAME:-user_db}
+      POSTGRES_MULTIPLE_DATABASES: ${DB_EXTRA:-account_db,payment_db}
     ports:
       - "127.0.0.1:5434:5432"
     networks:
       - bank
     volumes:
       - postgres_data:/var/lib/postgresql
+      - ./script:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
       interval: 5s
