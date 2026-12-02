@@ -167,10 +167,7 @@ services:
   config-server:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/config-server
-        SERVICE_PORT: 8888
+      dockerfile: services/config-server/Dockerfile
     container_name: config-server
     restart: unless-stopped
     environment:
@@ -191,10 +188,7 @@ services:
   service-registry:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/service-registry
-        SERVICE_PORT: 8761
+      dockerfile: services/service-registry/Dockerfile
     container_name: service-registry
     restart: unless-stopped
     depends_on:
@@ -221,10 +215,7 @@ services:
   user-service:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/user-service
-        SERVICE_PORT: 8081
+      dockerfile: services/user-service/Dockerfile
     container_name: user-service
     restart: unless-stopped
     depends_on:
@@ -260,10 +251,7 @@ services:
   account-service:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/account-service
-        SERVICE_PORT: 8082
+      dockerfile: services/account-service/Dockerfile
     container_name: account-service
     restart: unless-stopped
     depends_on:
@@ -297,10 +285,7 @@ services:
   fraud-detection:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/fraud-detection
-        SERVICE_PORT: 8083
+      dockerfile: services/fraud-detection/Dockerfile
     container_name: fraud-detection
     restart: unless-stopped
     depends_on:
@@ -332,10 +317,7 @@ services:
   transaction-service:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/transaction-service
-        SERVICE_PORT: 8084
+      dockerfile: services/transaction-service/Dockerfile
     container_name: transaction-service
     restart: unless-stopped
     depends_on:
@@ -374,10 +356,7 @@ services:
   payment-service:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/payment-service
-        SERVICE_PORT: 8085
+      dockerfile: services/payment-service/Dockerfile
     container_name: payment-service
     restart: unless-stopped
     depends_on:
@@ -414,10 +393,7 @@ services:
   notification-service:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/notification-service
-        SERVICE_PORT: 8086
+      dockerfile: services/notification-service/Dockerfile
     container_name: notification-service
     restart: unless-stopped
     depends_on:
@@ -456,10 +432,7 @@ services:
   bank-mcp:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: server/bank-mcp
-        SERVICE_PORT: 9999
+      dockerfile: server/bank-mcp/Dockerfile
     container_name: bank-mcp
     restart: unless-stopped
     depends_on:
@@ -494,10 +467,7 @@ services:
   help-desk:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: client/help-desk
-        SERVICE_PORT: 8087
+      dockerfile: client/help-desk/Dockerfile
     container_name: help-desk
     restart: unless-stopped
     depends_on:
@@ -533,10 +503,7 @@ services:
   api-gateway:
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_DIR: services/api-gateway
-        SERVICE_PORT: 8080
+      dockerfile: services/api-gateway/Dockerfile
     container_name: api-gateway
     restart: unless-stopped
     depends_on:

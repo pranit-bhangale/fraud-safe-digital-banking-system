@@ -18,7 +18,7 @@ RUN mvn -f library/security/pom.xml -B -DskipTests clean install
 # =============================================================================
 # Stage 2: Build target Gradle microservice bootJar
 # =============================================================================
-FROM eclipse-temurin:25-jdk-alpine AS service-builder
+FROM eclipse-temurin:25-jdk AS service-builder
 
 ARG SERVICE_DIR
 WORKDIR /workspace
