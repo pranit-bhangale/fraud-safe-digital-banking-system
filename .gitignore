@@ -99,3 +99,27 @@ Thumbs.db
 desktop.ini
 
 .service-manager
+
+# Python
+develop-eggs/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Key Pilot cache, local settings, and logs
+.*_cache/
+.key-pilot.json
+*.tmp
+
+# IDEs
+*.swp
+*.swo
