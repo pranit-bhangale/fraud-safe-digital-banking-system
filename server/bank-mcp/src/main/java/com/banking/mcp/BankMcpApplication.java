@@ -9,8 +9,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableConfigurationProperties(BackendProperties.class)
 public class BankMcpApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(BankMcpApplication.class, args);
-	}
+    static void main(String[] args) {
+        SpringApplication.run(BankMcpApplication.class, args);
+    }
 
 }

@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -39,8 +40,8 @@ public class McpServiceAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(
             final HttpServletRequest request,
-            final HttpServletResponse response,
-            final FilterChain filterChain) throws ServletException, IOException {
+            final @NonNull HttpServletResponse response,
+            final @NonNull FilterChain filterChain) throws ServletException, IOException {
         final String serviceTokenHeader = request.getHeader(ServiceTokenConstants.SERVICE_TOKEN_HEADER);
         if (!serviceTokenVerifier.isValidServiceHeader(serviceTokenHeader)) {
             log.warn("[McpServiceAuth:Denied] method={}, path={}, reason=invalid_or_missing_service_token",

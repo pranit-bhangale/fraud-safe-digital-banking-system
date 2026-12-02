@@ -30,7 +30,37 @@ spring:
         resource-change-notification: false
         annotation-scanner:
           enabled: true
+backend:
+  clients:
+    account-service:
+      base-url: ${ACCOUNT_SERVICE_URL}
+      connect-timeout: 2s
+      read-timeout: 5s
+      connection-request-timeout: 1s
+      connection-ttl: 5m
+      idle-eviction: 30s
+      max-connections: 50
+      max-per-route: 25
 
+    transaction-service:
+      base-url: ${TRANSACTION_SERVICE_URL}
+      connect-timeout: 2s
+      read-timeout: 5s
+      connection-request-timeout: 1s
+      connection-ttl: 5m
+      idle-eviction: 30s
+      max-connections: 50
+      max-per-route: 25
+
+    payment-service:
+      base-url: ${PAYMENT_SERVICE_URL}
+      connect-timeout: 2s
+      read-timeout: 5s
+      connection-request-timeout: 1s
+      connection-ttl: 5m
+      idle-eviction: 30s
+      max-connections: 50
+      max-per-route: 25
 server:
   port: 9999
   shutdown: graceful
