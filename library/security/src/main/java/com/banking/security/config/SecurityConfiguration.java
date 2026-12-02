@@ -2,6 +2,11 @@ package com.banking.security.config;
 
 import com.banking.security.endpoints.PublicEndpointProvider;
 import com.banking.security.filter.CorrelationIdFilter;
+import com.banking.security.service.ServiceTokenConstants;
+import com.banking.security.service.ServiceTokenVerifier;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,12 +14,16 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -29,7 +38,9 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.OncePerRequestFilter;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -155,7 +166,8 @@ public class SecurityConfiguration {
             final JwtAuthenticationConverter jwtAuthenticationConverter,
             final JwtDecoder jwtDecoder,
             final BearerTokenResolver bearerTokenResolver,
-            final CorsConfigurationSource corsConfigurationSource) throws Exception {
+            final CorsConfigurationSource corsConfigurationSource,
+            @Value("${banking.security.internal-secret:${INTERNAL_SERVICE_SECRET:}}") final String internalSecret) throws Exception {
         log.info("Security: initializing stateless JWT resource server filter chain with RBAC");
         final Set<String> allEndpoints = new LinkedHashSet<>(Arrays.asList(DEFAULT_PUBLIC_ENDPOINTS));
         if (publicEndpointProviders != null) {
@@ -207,8 +219,35 @@ public class SecurityConfiguration {
                                     {"status":403,"error":"Forbidden","message":"Access denied: Insufficient role permissions"}
                                     """);
                         }))
-                .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(correlationIdFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(internalSecretAuthFilter(internalSecret), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    private OncePerRequestFilter internalSecretAuthFilter(final String internalSecret) {
+        return new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(
+                    final HttpServletRequest request,
+                    final HttpServletResponse response,
+                    final FilterChain filterChain) throws ServletException, IOException {
+                if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                    final String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
+                    final boolean hasBearer = authHeader != null && authHeader.regionMatches(true, 0, "Bearer ", 0, 7)
+                            && !authHeader.substring(7).isBlank();
+                    final String providedSecret = request.getHeader(ServiceTokenConstants.INTERNAL_SECRET_HEADER);
+                    if (!hasBearer && ServiceTokenVerifier.isValidInternalSecret(providedSecret, internalSecret)) {
+                        final var auth = UsernamePasswordAuthenticationToken.authenticated(
+                                "internal-service",
+                                null,
+                                List.of(new SimpleGrantedAuthority(ServiceTokenConstants.INTERNAL_SERVICE_ROLE))
+                        );
+                        SecurityContextHolder.getContext().setAuthentication(auth);
+                    }
+                }
+                filterChain.doFilter(request, response);
+            }
+        };
     }
 }

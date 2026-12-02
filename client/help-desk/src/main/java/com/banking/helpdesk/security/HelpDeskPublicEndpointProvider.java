@@ -4,15 +4,13 @@ import com.banking.security.endpoints.PublicEndpointProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * Exposes only lightweight liveness/health probes while requiring RS256 Bearer authentication
- * on all AI agent and MCP client endpoints.
+ * Registers zero custom public endpoints on help-desk so all {@code /api/agent/**} and
+ * {@code /api/mcp/**} endpoints strictly require RS256 Bearer JWT authentication.
  */
 @Component
 public class HelpDeskPublicEndpointProvider implements PublicEndpointProvider {
 
-    private static final String[] PUBLIC_ENDPOINTS = {
-            "/api/agent/health"
-    };
+    private static final String[] PUBLIC_ENDPOINTS = new String[0];
 
     @Override
     public String[] publicEndpoints() {

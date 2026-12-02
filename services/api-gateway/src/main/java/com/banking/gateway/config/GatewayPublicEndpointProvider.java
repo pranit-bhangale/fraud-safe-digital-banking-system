@@ -11,11 +11,9 @@ import org.springframework.context.annotation.Configuration;
 public class GatewayPublicEndpointProvider implements PublicEndpointProvider {
 
     private static final String[] PUBLIC_ENDPOINTS = {
-            // Auth endpoints - EXACT paths only (no wildcards)
+            // Auth endpoints - EXACT paths only (API version passed via X-API-Version header)
             "/api/auth/login",
             "/api/auth/register",
-            "/api/v1/auth/login",
-            "/api/v1/auth/register",
             // Fallback endpoints for circuit breakers
             "/fallback/**",
             // Actuator endpoints

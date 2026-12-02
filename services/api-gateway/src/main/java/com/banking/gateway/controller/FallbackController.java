@@ -79,6 +79,19 @@ public class FallbackController {
                 request.getRequestURI());
     }
 
+    @RequestMapping("/helpdesk")
+    @Operation(summary = "Help Desk Service Fallback", description = "Invoked by Gateway circuit breaker when Help Desk AI Service fails or times out.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "503", description = "Help Desk Service temporarily unavailable", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    })
+    public ResponseEntity<ProblemDetail> helpDeskFallback(HttpServletRequest request) {
+        log.warn("Circuit Breaker triggered: Help Desk Service is currently unavailable. Path: {}",
+                request.getRequestURI());
+        return buildFallbackResponse(HttpStatus.SERVICE_UNAVAILABLE,
+                "Help Desk Service is temporarily unavailable. Circuit breaker open or service degraded.",
+                request.getRequestURI());
+    }
+
     private ResponseEntity<ProblemDetail> buildFallbackResponse(HttpStatus status, String message, String path) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, message);
         problem.setTitle(status.getReasonPhrase());

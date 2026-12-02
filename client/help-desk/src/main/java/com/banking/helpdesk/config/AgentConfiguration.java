@@ -6,7 +6,6 @@ import com.banking.helpdesk.guardrail.properties.GuardrailProperties;
 import com.banking.helpdesk.guardrail.service.GuardrailService;
 import com.banking.helpdesk.security.AuthPropagatingToolCallback;
 import com.banking.helpdesk.security.McpAuthContext;
-import com.banking.security.service.ServiceAuthRestClientInterceptor;
 import com.banking.security.service.ServiceTokenConstants;
 import io.modelcontextprotocol.client.transport.customizer.McpSyncHttpClientRequestCustomizer;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +22,7 @@ import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -120,21 +120,21 @@ public class AgentConfiguration {
     }
 
     /**
-     * Attaches the authenticated user's Bearer JWT (when active) and a service token
-     * on every outgoing HTTP request to {@code bank-mcp}.
-     * <p>
-     * Note: Downstream services have only the public key ({@code key/public_key.pem}) for verification.
-     * The service token header is set to {@code Bearer } prefix; the actual token value
-     * is handled by the interceptor {@link ServiceAuthRestClientInterceptor}.
+     * Forwards the authenticated user's single Bearer JWT (and internal secret when configured
+     * for MCP tool discovery) on every outgoing HTTP request to {@code bank-mcp}.
      */
     @Bean
-    public McpSyncHttpClientRequestCustomizer mcpUserAuthRequestCustomizer() {
+    public McpSyncHttpClientRequestCustomizer mcpUserAuthRequestCustomizer(
+            @Value("${banking.security.internal-secret:${INTERNAL_SERVICE_SECRET:}}") final String internalSecret) {
+        final String secret = internalSecret != null ? internalSecret.strip() : "";
         return (builder, _, _, _, _) -> {
             final String userAuthorization = McpAuthContext.resolveCurrentAuthorization();
             if (userAuthorization != null && !userAuthorization.isBlank()) {
                 builder.setHeader(ServiceTokenConstants.AUTHORIZATION_HEADER, userAuthorization);
             }
-            builder.setHeader(ServiceTokenConstants.SERVICE_TOKEN_HEADER, ServiceTokenConstants.BEARER_PREFIX);
+            if (!secret.isBlank()) {
+                builder.setHeader(ServiceTokenConstants.INTERNAL_SECRET_HEADER, secret);
+            }
         };
     }
 }

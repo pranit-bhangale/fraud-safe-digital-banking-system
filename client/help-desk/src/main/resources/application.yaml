@@ -1,5 +1,5 @@
 server:
-  port: ${PORT:8085}
+  port: ${PORT:8087}
   shutdown: graceful
 
 spring:
@@ -10,6 +10,14 @@ spring:
   threads:
     virtual:
       enabled: true
+  mvc:
+    async:
+      request-timeout: 120s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${PUBLIC_KEY_PATH:key/public_key.pem}
 
   # Spring AI MCP Client Configuration
   ai:
@@ -97,6 +105,22 @@ ai:
         - "(?i)(crypto\\s+pump|buy\\s+bitcoin|write\\s+a\\s+poem|political\\s+opinion)"
       message: "I am your Banking AI Assistant. I can help answer inquiries regarding your accounts, transactions, and payment orders using verified banking tools."
 
+# Eureka Service Discovery
+eureka:
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.value}
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    registry-fetch-interval-seconds: 10
+    healthcheck:
+      enabled: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
 management:
   endpoints:
     web:
@@ -104,4 +128,6 @@ management:
         include: health,info,metrics
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
+      probes:
+        enabled: true

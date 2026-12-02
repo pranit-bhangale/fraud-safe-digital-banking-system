@@ -92,7 +92,8 @@ public class AccountServiceImpl implements AccountService {
         try {
             response = this.transactionGrpcClient.createInitialTransaction(account).join();
         } catch (CompletionException ex) {
-            log.error("Failed to record initial transaction via gRPC: accountNo={}, error={}", account.getAccountNo(), ex.getCause().getMessage());
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
+            log.error("Failed to record initial transaction via gRPC: accountNo={}, error={}", account.getAccountNo(), cause.getMessage());
             throw new GrpcException("Transaction service unavailable for opening deposit registration");
         }
         if (!response.getSuccess()) {
@@ -148,8 +149,9 @@ public class AccountServiceImpl implements AccountService {
                     .getTransactionHistory(account.getUserId(), account.getAccountNo(), page, size)
                     .join();
         } catch (CompletionException ex) {
+            Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
             log.warn("Transaction service unavailable, returning empty history: accountNo={}, error={}",
-                    accountNo, ex.getCause().getMessage());
+                    accountNo, cause.getMessage());
             history = AccountDetail.PaginatedTransactionHistory.empty(page, size);
         }
         return AccountDetail.builder()

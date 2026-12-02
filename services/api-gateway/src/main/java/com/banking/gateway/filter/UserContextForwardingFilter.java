@@ -52,6 +52,7 @@ public class UserContextForwardingFilter extends OncePerRequestFilter {
     private static final String USER_AUTHORITIES_ATTR = "X-User-Authorities";
     private static final Set<String> STRIPPED_HEADERS = Set.of(
             "x-internal-service",
+            "x-internal-secret",
             ServiceTokenConstants.SERVICE_TOKEN_HEADER.toLowerCase(),
             "x-user-id",
             "x-user-name",

@@ -3,6 +3,8 @@ package com.banking.account.client;
 import com.banking.account.dto.AccountDetail;
 import com.banking.account.entity.Account;
 import com.banking.account.exception.GrpcException;
+import com.banking.account.security.ServiceAuthGrpcClientInterceptor;
+import com.banking.security.service.ServiceAuthRestClientInterceptor;
 import com.banking.transaction.grpc.CreateInitialTransactionRequest;
 import com.banking.transaction.grpc.CreateInitialTransactionResponse;
 import com.banking.transaction.grpc.GetUserTransactionHistoryRequest;
@@ -13,6 +15,7 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 import io.grpc.StatusRuntimeException;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.stereotype.Component;
@@ -22,6 +25,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -31,16 +36,25 @@ public class TransactionGrpcClient {
     private static final long TIMEOUT_SECONDS = 10;
 
     private final TransactionServiceGrpc.TransactionServiceBlockingStub stub;
+    private final ExecutorService grpcExecutor = Executors.newThreadPerTaskExecutor(
+            Thread.ofVirtual().name("grpc-client-", 0).factory()
+    );
 
     public TransactionGrpcClient(GrpcChannelFactory factory) {
         this.stub = TransactionServiceGrpc.newBlockingStub(factory.createChannel("transaction-service"));
+    }
+
+    @PreDestroy
+    void shutdown() {
+        this.grpcExecutor.close();
     }
 
     @CircuitBreaker(name = "transactionService", fallbackMethod = "createInitialTransactionFallback")
     @Retry(name = "transactionService")
     @TimeLimiter(name = "transactionService")
     public CompletableFuture<CreateInitialTransactionResponse> createInitialTransaction(Account account) {
-        return CompletableFuture.supplyAsync(() -> {
+        final String inboundAuth = ServiceAuthRestClientInterceptor.resolveInboundAuthorization();
+        return CompletableFuture.supplyAsync(() -> ServiceAuthGrpcClientInterceptor.runWithCapturedAuthorization(inboundAuth, () -> {
             CreateInitialTransactionRequest request = CreateInitialTransactionRequest.newBuilder()
                     .setUserId(account.getUserId().toString())
                     .setAccountNo(account.getAccountNo())
@@ -56,7 +70,7 @@ public class TransactionGrpcClient {
                         account.getAccountNo(), e.getStatus(), e);
                 throw new GrpcException("Failed to create initial transaction: " + e.getMessage(), e);
             }
-        });
+        }), this.grpcExecutor);
     }
 
     private static Timestamp toTimestamp(Instant instant) {
@@ -75,7 +89,8 @@ public class TransactionGrpcClient {
     @TimeLimiter(name = "transactionService")
     public CompletableFuture<AccountDetail.PaginatedTransactionHistory> getTransactionHistory
             (UUID userId, String accountNo, int page, int size) {
-        return CompletableFuture.supplyAsync(() -> {
+        final String inboundAuth = ServiceAuthRestClientInterceptor.resolveInboundAuthorization();
+        return CompletableFuture.supplyAsync(() -> ServiceAuthGrpcClientInterceptor.runWithCapturedAuthorization(inboundAuth, () -> {
             GetUserTransactionHistoryRequest request = GetUserTransactionHistoryRequest.newBuilder()
                     .setUserId(userId.toString())
                     .setAccountNo(accountNo)
@@ -100,9 +115,9 @@ public class TransactionGrpcClient {
                         .build();
             } catch (StatusRuntimeException e) {
                 log.error("UserTransactionHistory failed: {}", e.getStatus(), e);
-                throw new GrpcException("Failed to fetch transaction history" + e);
+                throw new GrpcException("Failed to fetch transaction history: " + e.getMessage(), e);
             }
-        });
+        }), this.grpcExecutor);
     }
 
     private AccountDetail.TransactionHistory toHistory(TransactionInformation t) {

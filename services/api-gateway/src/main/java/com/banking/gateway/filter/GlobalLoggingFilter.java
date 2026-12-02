@@ -38,6 +38,7 @@ public class GlobalLoggingFilter extends OncePerRequestFilter {
     public static final String CORRELATION_ID_HEADER = "X-Correlation-Id";
     public static final String API_VERSION_HEADER = "X-API-Version";
     public static final String INTERNAL_SERVICE_HEADER = "X-Internal-Service";
+    public static final String INTERNAL_SECRET_HEADER = "X-Internal-Secret";
     public static final String DEFAULT_API_VERSION = "v1";
 
     @Override
@@ -66,6 +67,7 @@ public class GlobalLoggingFilter extends OncePerRequestFilter {
         requestWrapper.setHeader(CORRELATION_ID_HEADER, correlationId);
         requestWrapper.setHeader(API_VERSION_HEADER, apiVersion);
         requestWrapper.removeHeader(INTERNAL_SERVICE_HEADER);
+        requestWrapper.removeHeader(INTERNAL_SECRET_HEADER);
 
         try {
             filterChain.doFilter(requestWrapper, response);

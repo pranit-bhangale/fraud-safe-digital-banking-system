@@ -14,7 +14,7 @@ import java.util.Objects;
 
 /**
  * Shared factory for creating {@code @HttpExchange} declarative REST clients backed by
- * JDK {@link HttpClient} and {@link RestClient}, with automatic classpath service-JWT propagation
+ * JDK {@link HttpClient} and {@link RestClient}, with automatic single-key service-JWT propagation
  * and deterministic shutdown cleanup to prevent connection/thread leaks.
  */
 @Slf4j
@@ -38,13 +38,7 @@ public class ServiceHttpClientFactory implements DisposableBean {
 
     /**
      * Builds an {@code @HttpExchange} proxy targeting {@code baseUrl}.
-     * Supports {@code lb://<service-id>} URLs when a load-balancer interceptor is provided.
-     *
-     * @param baseUrl           target base URL (e.g. {@code http://localhost:8082} or {@code lb://account-service})
-     * @param clientType        annotated {@code @HttpExchange} interface class
-     * @param extraInterceptors optional additional interceptors (e.g. Eureka {@code LoadBalancerInterceptor})
-     * @param <T>               client interface type
-     * @return proxy instance ready for dependency injection
+     * Applies {@code LoadBalancerInterceptor} only when {@code baseUrl} uses the {@code lb://} scheme.
      */
     public <T> T createClient(
             final String baseUrl, final Class<T> clientType,
@@ -59,7 +53,7 @@ public class ServiceHttpClientFactory implements DisposableBean {
                 .baseUrl(effectiveUrl)
                 .requestFactory(this.requestFactory)
                 .requestInterceptor(this.authInterceptor);
-        if (extraInterceptors != null) {
+        if (usesLoadBalancer && extraInterceptors != null) {
             for (final ClientHttpRequestInterceptor extra : extraInterceptors) {
                 if (extra != null) builder.requestInterceptor(extra);
             }

@@ -17,6 +17,7 @@ global_env:
   REDIS_HOST: "127.0.0.1"
   REDIS_PORT: "6379"
   REDIS_PASSWORD: "postgres"
+  INTERNAL_SERVICE_SECRET: "banking-internal-secret-change-me"
   RABBITMQ_HOST: "127.0.0.1"
   RABBITMQ_PORT: "5672"
   KAFKA_BOOTSTRAP_SERVERS: "127.0.0.1:9092"

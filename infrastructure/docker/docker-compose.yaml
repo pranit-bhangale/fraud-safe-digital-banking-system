@@ -14,7 +14,7 @@ services:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: ${DB_NAME:-user_db}
-      POSTGRES_MULTIPLE_DATABASES: ${DB_EXTRA:-account_db,payment_db}
+      POSTGRES_MULTIPLE_DATABASES: ${DB_EXTRA:-account_db,transaction_db,payment_db,notification_db}
     ports:
       - "127.0.0.1:5434:5432"
     networks:
@@ -120,7 +120,7 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8090:8080"
     networks:
       - bank
     environment:

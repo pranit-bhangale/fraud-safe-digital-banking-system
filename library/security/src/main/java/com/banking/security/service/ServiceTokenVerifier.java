@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
 import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
@@ -175,6 +176,70 @@ public record ServiceTokenVerifier(RSAPublicKey publicKey) {
      */
     public boolean isValidServiceHeader(final String headerValue) {
         return verify(headerValue).isPresent();
+    }
+
+    /**
+     * Verifies a single RS256 Bearer JWT (user {@code type=access} or {@code type=service})
+     * against the shared {@code public_key.pem}. Used for single-JWT propagation across
+     * HTTP, gRPC, and MCP boundaries without issuing a second token.
+     */
+    public Optional<ServicePrincipal> verifyJwt(final String tokenOrHeader) {
+        final String token = extractBearerToken(tokenOrHeader);
+        if (token == null) return Optional.empty();
+        final int firstDot = token.indexOf('.');
+        final int lastDot = token.lastIndexOf('.');
+        if (firstDot <= 0 || lastDot <= firstDot + 1 || lastDot >= token.length() - 1) return Optional.empty();
+        if (token.indexOf('.', firstDot + 1) != lastDot) return Optional.empty();
+        final String headerPart = token.substring(0, firstDot);
+        final String payloadPart = token.substring(firstDot + 1, lastDot);
+        final String signaturePart = token.substring(lastDot + 1);
+        final String signingInput = headerPart + "." + payloadPart;
+        try {
+            final Map<String, Object> header = parseFlatJsonObject(decodeUrlString(headerPart));
+            if (!"RS256".equals(header.get("alg"))) {
+                return Optional.empty();
+            }
+            final byte[] signatureBytes = Base64.getUrlDecoder().decode(signaturePart);
+            final Signature signature = Signature.getInstance("SHA256withRSA");
+            signature.initVerify(publicKey);
+            signature.update(signingInput.getBytes(StandardCharsets.US_ASCII));
+            if (!signature.verify(signatureBytes)) {
+                return Optional.empty();
+            }
+            final Map<String, Object> claims = parseFlatJsonObject(decodeUrlString(payloadPart));
+            final long now = Instant.now().getEpochSecond();
+            final Long exp = asLong(claims.get("exp"));
+            if (exp == null || now - ALLOWED_CLOCK_SKEW_SECONDS >= exp) {
+                return Optional.empty();
+            }
+            final String subject = firstNonBlankString(
+                    claims.get(ServiceTokenConstants.SERVICE_NAME_CLAIM),
+                    claims.get("sub"));
+            if (subject == null) {
+                return Optional.empty();
+            }
+            final List<String> roles = asStringList(claims.get(ServiceTokenConstants.ROLES_CLAIM));
+            final String tokenId = claims.get("jti") instanceof String s ? s : "";
+            return Optional.of(new ServicePrincipal(subject, tokenId, roles, Instant.ofEpochSecond(exp)));
+        } catch (IllegalArgumentException | GeneralSecurityException ex) {
+            log.debug("[ServiceTokenVerifier:RejectJwt] error={}", ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    public boolean isValidJwtHeader(final String headerValue) {
+        return verifyJwt(headerValue).isPresent();
+    }
+
+    public static boolean isValidInternalSecret(final String providedSecret, final String configuredSecret) {
+        if (configuredSecret == null || configuredSecret.isBlank()
+                || providedSecret == null || providedSecret.isBlank()) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                configuredSecret.strip().getBytes(StandardCharsets.UTF_8),
+                providedSecret.strip().getBytes(StandardCharsets.UTF_8)
+        );
     }
 
     private static final class JsonCursor {
