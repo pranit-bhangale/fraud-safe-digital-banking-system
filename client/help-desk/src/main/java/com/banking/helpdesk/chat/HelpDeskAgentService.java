@@ -16,7 +16,7 @@ import reactor.core.publisher.Flux;
 import java.util.Map;
 
 /**
- * Main AI Agent service for Praya.
+ * Main AI Agent service.
  * Enforces input/output guardrails, isolates user sessions and caches, and propagates
  * the logged-in user's Bearer JWT through Spring AI tool calls to {@code bank-mcp}.
  */

@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
                 ex.getMessage()
         );
         pd.setTitle("Safety Guardrail Violation");
-        pd.setType(URI.create("https://api.praya.ai/errors/guardrail-violation"));
+        pd.setType(URI.create("https://api.ai.guardrail/errors/guardrail-violation"));
         pd.setProperty("phase", ex.getPhase());
         pd.setProperty("timestamp", Instant.now());
         pd.setProperty("path", request.getRequestURI());
@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
                 "Validation failed for request parameters."
         );
         pd.setTitle("Validation Failed");
-        pd.setType(URI.create("https://api.praya.ai/errors/validation-failed"));
+        pd.setType(URI.create("https://api.ai.guardrail/errors/validation-failed"));
         pd.setProperty("errors", errors);
         pd.setProperty("timestamp", Instant.now());
         pd.setProperty("path", request.getRequestURI());
@@ -82,7 +82,7 @@ public class GlobalExceptionHandler {
                 "An unexpected internal error occurred."
         );
         pd.setTitle("Internal Server Error");
-        pd.setType(URI.create("https://api.praya.ai/errors/internal-error"));
+        pd.setType(URI.create("https://api.ai.guardrail/errors/internal-error"));
         pd.setProperty("timestamp", Instant.now());
         pd.setProperty("path", request.getRequestURI());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(pd);

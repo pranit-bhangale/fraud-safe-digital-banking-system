@@ -6,20 +6,20 @@ import com.banking.helpdesk.guardrail.properties.GuardrailProperties;
 import com.banking.helpdesk.guardrail.service.GuardrailService;
 import com.banking.helpdesk.security.AuthPropagatingToolCallback;
 import com.banking.helpdesk.security.McpAuthContext;
+import com.banking.security.service.ServiceAuthRestClientInterceptor;
 import com.banking.security.service.ServiceTokenConstants;
-import com.banking.security.service.ServiceTokenProvider;
 import io.modelcontextprotocol.client.transport.customizer.McpSyncHttpClientRequestCustomizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
-import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -40,8 +40,6 @@ import java.util.List;
 @Configuration
 @EnableConfigurationProperties({GuardrailProperties.class})
 public class AgentConfiguration {
-
-    public static final int DEFAULT_MAX_MEMORY_MESSAGES = 20;
 
     /**
      * Outermost: runs before chat memory, RAG and tools.
@@ -110,33 +108,33 @@ public class AgentConfiguration {
                 .defaultAdvisors(outputGuardrailAdvisor);
 
         mcpToolCallbackProvider.ifAvailable(provider -> {
-            ToolCallback[] wrappedCallbacks = Arrays.stream(provider.getToolCallbacks())
-                    .map(AuthPropagatingToolCallback::new)
-                    .toArray(ToolCallback[]::new);
+            List<ToolCallback> wrappedCallbacks = Arrays.stream(provider.getToolCallbacks())
+                    .<ToolCallback>map(AuthPropagatingToolCallback::new)
+                    .toList();
             log.info("[MCP-CLIENT] Registering {} auth-propagating MCP tool callbacks with ChatClient",
-                    wrappedCallbacks.length);
-            clientBuilder.defaultToolCallbacks(wrappedCallbacks);
+                    wrappedCallbacks.size());
+            clientBuilder.defaultTools(wrappedCallbacks);
         });
 
         return clientBuilder.build();
     }
 
     /**
-     * Attaches the authenticated user's Bearer JWT (when active) and a classpath-signed
-     * service token on every outgoing HTTP request to {@code bank-mcp}.
+     * Attaches the authenticated user's Bearer JWT (when active) and a service token
+     * on every outgoing HTTP request to {@code bank-mcp}.
+     * <p>
+     * Note: Downstream services have only the public key ({@code key/public_key.pem}) for verification.
+     * The service token header is set to {@code Bearer } prefix; the actual token value
+     * is handled by the interceptor {@link ServiceAuthRestClientInterceptor}.
      */
     @Bean
-    public McpSyncHttpClientRequestCustomizer mcpUserAuthRequestCustomizer(
-            final ServiceTokenProvider serviceTokenProvider) {
-        return (builder, method, endpoint, body, context) -> {
+    public McpSyncHttpClientRequestCustomizer mcpUserAuthRequestCustomizer() {
+        return (builder, _, _, _, _) -> {
             final String userAuthorization = McpAuthContext.resolveCurrentAuthorization();
             if (userAuthorization != null && !userAuthorization.isBlank()) {
                 builder.setHeader(ServiceTokenConstants.AUTHORIZATION_HEADER, userAuthorization);
             }
-            builder.setHeader(
-                    ServiceTokenConstants.SERVICE_TOKEN_HEADER,
-                    ServiceTokenConstants.BEARER_PREFIX + serviceTokenProvider.getServiceToken()
-            );
+            builder.setHeader(ServiceTokenConstants.SERVICE_TOKEN_HEADER, ServiceTokenConstants.BEARER_PREFIX);
         };
     }
 }
