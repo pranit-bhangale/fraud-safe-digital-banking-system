@@ -1,6 +1,5 @@
 package com.banking.security.service;
 
-import com.banking.security.util.LoadKey;
 import lombok.extern.slf4j.Slf4j;
 
 import java.nio.charset.StandardCharsets;
@@ -13,35 +12,19 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Stateless, dependency-free RS256 verifier for internal service-to-service JWTs.
  * Validates cryptographic signature against the classpath RSA public key, expiry,
  * token type ({@code service}), and {@code ROLE_INTERNAL_SERVICE}.
+ *
+ * @param publicKey Returns the underlying RSA public key used for signature validation.
  */
 @Slf4j
-public class ServiceTokenVerifier {
+public record ServiceTokenVerifier(RSAPublicKey publicKey) {
 
     private static final long ALLOWED_CLOCK_SKEW_SECONDS = 30L;
-
-    private final RSAPublicKey publicKey;
-
-    /**
-     * Creates a verifier loading the RSA public key from classpath or filesystem.
-     *
-     * @param publicKeyLocation path to the X.509 PEM public key
-     */
-    public ServiceTokenVerifier(final String publicKeyLocation) {
-        try {
-            this.publicKey = Objects.requireNonNull(LoadKey.loadPublicKey(publicKeyLocation),
-                    "Loaded service public key must not be null");
-        } catch (Exception ex) {
-            throw new IllegalStateException("Failed to initialize service public key from: " + publicKeyLocation, ex);
-        }
-        log.info("[ServiceTokenVerifier:Init] publicKeyLocation={}", publicKeyLocation);
-    }
 
     /**
      * Strips an optional {@code Bearer } prefix from an HTTP or gRPC metadata header value.
@@ -50,112 +33,13 @@ public class ServiceTokenVerifier {
      * @return stripped JWT string, or {@code null} if blank/missing
      */
     public static String extractBearerToken(final String headerValue) {
-        if (headerValue == null || headerValue.isBlank()) {
-            return null;
-        }
+        if (headerValue == null || headerValue.isBlank()) return null;
         final String trimmed = headerValue.strip();
         if (trimmed.regionMatches(true, 0, "Bearer", 0, 6)) {
             final String token = trimmed.substring(6).strip();
             return token.isBlank() ? null : token;
         }
         return trimmed;
-    }
-
-    /**
-     * Verifies a raw token or {@code Bearer <token>} header value.
-     *
-     * @param tokenOrHeader raw compact JWT or Bearer header value
-     * @return parsed {@link ServicePrincipal} when valid, otherwise {@link Optional#empty()}
-     */
-    public Optional<ServicePrincipal> verify(final String tokenOrHeader) {
-        final String token = extractBearerToken(tokenOrHeader);
-        if (token == null) {
-            return Optional.empty();
-        }
-        final int firstDot = token.indexOf('.');
-        final int lastDot = token.lastIndexOf('.');
-        if (firstDot <= 0 || lastDot <= firstDot + 1 || lastDot >= token.length() - 1) {
-            return Optional.empty();
-        }
-        // Reject malformed tokens containing extra segments
-        if (token.indexOf('.', firstDot + 1) != lastDot) {
-            return Optional.empty();
-        }
-
-        final String headerPart = token.substring(0, firstDot);
-        final String payloadPart = token.substring(firstDot + 1, lastDot);
-        final String signaturePart = token.substring(lastDot + 1);
-        final String signingInput = headerPart + "." + payloadPart;
-
-        try {
-            final Map<String, Object> header = parseFlatJsonObject(decodeUrlString(headerPart));
-            if (!"RS256".equals(header.get("alg"))) {
-                log.debug("[ServiceTokenVerifier:Reject] reason=unsupported_alg, alg={}", header.get("alg"));
-                return Optional.empty();
-            }
-
-            final byte[] signatureBytes = Base64.getUrlDecoder().decode(signaturePart);
-            final Signature signature = Signature.getInstance("SHA256withRSA");
-            signature.initVerify(publicKey);
-            signature.update(signingInput.getBytes(StandardCharsets.US_ASCII));
-            if (!signature.verify(signatureBytes)) {
-                log.debug("[ServiceTokenVerifier:Reject] reason=invalid_signature");
-                return Optional.empty();
-            }
-
-            final Map<String, Object> claims = parseFlatJsonObject(decodeUrlString(payloadPart));
-            final Object typeObj = claims.get(ServiceTokenConstants.TOKEN_TYPE_CLAIM);
-            if (!ServiceTokenConstants.SERVICE_TOKEN_TYPE.equals(typeObj)) {
-                log.debug("[ServiceTokenVerifier:Reject] reason=invalid_token_type, type={}", typeObj);
-                return Optional.empty();
-            }
-
-            final long now = Instant.now().getEpochSecond();
-            final Long exp = asLong(claims.get("exp"));
-            if (exp == null || now - ALLOWED_CLOCK_SKEW_SECONDS >= exp) {
-                log.debug("[ServiceTokenVerifier:Reject] reason=expired, exp={}", exp);
-                return Optional.empty();
-            }
-
-            final String serviceName = firstNonBlankString(
-                    claims.get(ServiceTokenConstants.SERVICE_NAME_CLAIM),
-                    claims.get("sub"));
-            if (serviceName == null) {
-                log.debug("[ServiceTokenVerifier:Reject] reason=missing_service_identity");
-                return Optional.empty();
-            }
-
-            final List<String> roles = asStringList(claims.get(ServiceTokenConstants.ROLES_CLAIM));
-            if (!roles.contains(ServiceTokenConstants.INTERNAL_SERVICE_ROLE)) {
-                log.debug("[ServiceTokenVerifier:Reject] reason=missing_internal_role, service={}", serviceName);
-                return Optional.empty();
-            }
-
-            final String tokenId = claims.get("jti") instanceof String s ? s : "";
-            return Optional.of(new ServicePrincipal(serviceName, tokenId, roles, Instant.ofEpochSecond(exp)));
-        } catch (IllegalArgumentException | GeneralSecurityException ex) {
-            log.debug("[ServiceTokenVerifier:Reject] reason=malformed_or_crypto_error, error={}", ex.getMessage());
-            return Optional.empty();
-        }
-    }
-
-    /**
-     * Convenience check validating an HTTP header (such as {@code X-Service-Token}).
-     *
-     * @param headerValue raw header value
-     * @return {@code true} if header contains a valid signed internal service JWT
-     */
-    public boolean isValidServiceHeader(final String headerValue) {
-        return verify(headerValue).isPresent();
-    }
-
-    /**
-     * Returns the underlying RSA public key used for signature validation.
-     *
-     * @return {@link RSAPublicKey}
-     */
-    public RSAPublicKey getPublicKey() {
-        return publicKey;
     }
 
     private static String decodeUrlString(final String base64Url) {
@@ -167,24 +51,16 @@ public class ServiceTokenVerifier {
     }
 
     private static String firstNonBlankString(final Object primary, final Object fallback) {
-        if (primary instanceof String s && !s.isBlank()) {
-            return s;
-        }
-        if (fallback instanceof String s && !s.isBlank()) {
-            return s;
-        }
+        if (primary instanceof String s && !s.isBlank()) return s;
+        if (fallback instanceof String s && !s.isBlank()) return s;
         return null;
     }
 
     private static List<String> asStringList(final Object value) {
-        if (!(value instanceof List<?> rawList)) {
-            return List.of();
-        }
+        if (!(value instanceof List<?> rawList)) return List.of();
         final List<String> result = new ArrayList<>(rawList.size());
         for (final Object item : rawList) {
-            if (item instanceof String s && !s.isBlank()) {
-                result.add(s);
-            }
+            if (item instanceof String s && !s.isBlank()) result.add(s);
         }
         return List.copyOf(result);
     }
@@ -226,6 +102,79 @@ public class ServiceTokenVerifier {
             }
             throw new IllegalArgumentException("Malformed JSON object in JWT");
         }
+    }
+
+    /**
+     * Verifies a raw token or {@code Bearer <token>} header value.
+     *
+     * @param tokenOrHeader raw compact JWT or Bearer header value
+     * @return parsed {@link ServicePrincipal} when valid, otherwise {@link Optional#empty()}
+     */
+    public Optional<ServicePrincipal> verify(final String tokenOrHeader) {
+        final String token = extractBearerToken(tokenOrHeader);
+        if (token == null) return Optional.empty();
+        final int firstDot = token.indexOf('.');
+        final int lastDot = token.lastIndexOf('.');
+        if (firstDot <= 0 || lastDot <= firstDot + 1 || lastDot >= token.length() - 1) return Optional.empty();
+        if (token.indexOf('.', firstDot + 1) != lastDot) return Optional.empty();
+        final String headerPart = token.substring(0, firstDot);
+        final String payloadPart = token.substring(firstDot + 1, lastDot);
+        final String signaturePart = token.substring(lastDot + 1);
+        final String signingInput = headerPart + "." + payloadPart;
+        try {
+            final Map<String, Object> header = parseFlatJsonObject(decodeUrlString(headerPart));
+            if (!"RS256".equals(header.get("alg"))) {
+                log.debug("[ServiceTokenVerifier:Reject] reason=unsupported_alg, alg={}", header.get("alg"));
+                return Optional.empty();
+            }
+            final byte[] signatureBytes = Base64.getUrlDecoder().decode(signaturePart);
+            final Signature signature = Signature.getInstance("SHA256withRSA");
+            signature.initVerify(publicKey);
+            signature.update(signingInput.getBytes(StandardCharsets.US_ASCII));
+            if (!signature.verify(signatureBytes)) {
+                log.debug("[ServiceTokenVerifier:Reject] reason=invalid_signature");
+                return Optional.empty();
+            }
+            final Map<String, Object> claims = parseFlatJsonObject(decodeUrlString(payloadPart));
+            final Object typeObj = claims.get(ServiceTokenConstants.TOKEN_TYPE_CLAIM);
+            if (!ServiceTokenConstants.SERVICE_TOKEN_TYPE.equals(typeObj)) {
+                log.debug("[ServiceTokenVerifier:Reject] reason=invalid_token_type, type={}", typeObj);
+                return Optional.empty();
+            }
+            final long now = Instant.now().getEpochSecond();
+            final Long exp = asLong(claims.get("exp"));
+            if (exp == null || now - ALLOWED_CLOCK_SKEW_SECONDS >= exp) {
+                log.debug("[ServiceTokenVerifier:Reject] reason=expired, exp={}", exp);
+                return Optional.empty();
+            }
+            final String serviceName = firstNonBlankString(
+                    claims.get(ServiceTokenConstants.SERVICE_NAME_CLAIM),
+                    claims.get("sub"));
+            if (serviceName == null) {
+                log.debug("[ServiceTokenVerifier:Reject] reason=missing_service_identity");
+                return Optional.empty();
+            }
+            final List<String> roles = asStringList(claims.get(ServiceTokenConstants.ROLES_CLAIM));
+            if (!roles.contains(ServiceTokenConstants.INTERNAL_SERVICE_ROLE)) {
+                log.debug("[ServiceTokenVerifier:Reject] reason=missing_internal_role, service={}", serviceName);
+                return Optional.empty();
+            }
+            final String tokenId = claims.get("jti") instanceof String s ? s : "";
+            return Optional.of(new ServicePrincipal(serviceName, tokenId, roles, Instant.ofEpochSecond(exp)));
+        } catch (IllegalArgumentException | GeneralSecurityException ex) {
+            log.debug("[ServiceTokenVerifier:Reject] reason=malformed_or_crypto_error, error={}", ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Convenience check validating an HTTP header (such as {@code X-Service-Token}).
+     *
+     * @param headerValue raw header value
+     * @return {@code true} if header contains a valid signed internal service JWT
+     */
+    public boolean isValidServiceHeader(final String headerValue) {
+        return verify(headerValue).isPresent();
     }
 
     private static final class JsonCursor {

@@ -1,5 +1,6 @@
 package com.banking.security.helper;
 
+import lombok.experimental.UtilityClass;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -13,14 +14,11 @@ import java.util.UUID;
 /**
  * Utility class providing helper methods to retrieve user context from the active Spring Security context.
  */
-public final class SecurityContext {
+@UtilityClass
+public class SecurityContext {
 
     private static final String ROLE_PREFIX = "ROLE_";
     private static final String USERNAME_CLAIM = "username";
-
-    private SecurityContext() {
-        throw new UnsupportedOperationException("Utility class cannot be instantiated");
-    }
 
     /**
      * Resolves the authenticated user's {@link UUID} from the JWT subject ("sub").

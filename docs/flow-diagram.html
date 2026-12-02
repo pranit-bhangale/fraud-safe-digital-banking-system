@@ -1,0 +1,1325 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: #fff;
+        color: #000;
+      }
+      img {
+        max-width: 100%;
+      }
+      [hidden]:not([hidden="until-found" i]) {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <title>Fraud-Safe Digital Banking Architecture</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@400&display=swap"
+    />
+    <style>
+      /* Layout: financial services flow diagram */
+      :root {
+        --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+        --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+        --bg: #f6f8fa;
+        --fg: #16212b;
+        --muted: #5b6b79;
+        --node: #ffffff;
+        --line: #d3dae1;
+
+        --bank-f: #e9f0fe;
+        --bank-s: #a9c1f5;
+        --bank-t: #1d4ed8;
+        --sec-f: #f0eafd;
+        --sec-s: #bba9ee;
+        --sec-t: #6d3fd0;
+        --kafka-f: #e1f6f8;
+        --kafka-s: #7ccdd8;
+        --kafka-t: #0b7285;
+        --redis-f: #edf0f4;
+        --redis-s: #b9c2cd;
+        --redis-t: #3f4d5c;
+        --rabbit-f: #fef9e7;
+        --rabbit-s: #fad877;
+        --rabbit-t: #a15c07;
+        --db-f: #edf2f7;
+        --db-s: #a3a8bb;
+        --db-t: #6b7280;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #0e141b;
+          --fg: #e7edf3;
+          --muted: #98a8b6;
+          --node: #1a2430;
+          --line: #2a3644;
+          --bank-f: #6ea0ff;
+          --bank-s: #3cc9bb;
+          --bank-t: #0f7a4a;
+          --sec-f: #211a3b;
+          --sec-s: #5a4aa3;
+          --sec-t: #b9a5ff;
+          --kafka-f: #3cc9bb;
+          --kafka-s: #6fd6e3;
+          --kafka-t: #06d6a0;
+          --redis-f: #1e293b;
+          --redis-s: #334e5a;
+          --redis-t: #aab6c3;
+          --rabbit-f: #2c2411;
+          --rabbit-s: #8a6b24;
+          --rabbit-t: #f0c566;
+          --db-f: #1e293b;
+          --db-s: #47525f;
+          --db-t: #aab6c3;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --bg: #0e141b;
+        --fg: #e7edf3;
+        --muted: #98a8b6;
+        --node: #1a2430;
+        --line: #2a3644;
+        --bank-f: #6ea0ff;
+        --bank-s: #3cc9bb;
+        --bank-t: #0f7a4a;
+        --sec-f: #211a3b;
+        --sec-s: #5a4aa3;
+        --sec-t: #b9a5ff;
+        --kafka-f: #3cc9bb;
+        --kafka-s: #6fd6e3;
+        --kafka-t: #06d6a0;
+        --redis-f: #1e293b;
+        --redis-s: #334e5a;
+        --redis-t: #aab6c3;
+        --rabbit-f: #2c2411;
+        --rabbit-s: #8a6b24;
+        --rabbit-t: #f0c566;
+        --db-f: #1e293b;
+        --db-s: #47525f;
+        --db-t: #aab6c3;
+        color-scheme: dark;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-body);
+        padding-block: 28px 40px;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+      }
+      .wrap {
+        max-width: 1400px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      h1 {
+        font-family: var(--font-display);
+        font-weight: 600;
+        font-size: 1.7rem;
+        margin: 0;
+        text-wrap: balance;
+        letter-spacing: -0.01em;
+      }
+      .sub {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        max-width: 65ch;
+        line-height: 1.5;
+      }
+
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 24px;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .legend li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .legend svg {
+        width: 30px;
+        height: 8px;
+        flex: none;
+      }
+      .legend line {
+        stroke-width: 2.5;
+        stroke-linecap: round;
+      }
+      button {
+        font: 500 0.85rem var(--font-body);
+        color: var(--fg);
+        background: var(--node);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--muted);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--bank-t);
+        outline-offset: 2px;
+      }
+
+      figure {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .scroll {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg);
+      }
+      #flow {
+        display: block;
+        width: 100%;
+        min-width: 1120px;
+        height: auto;
+      }
+      figcaption {
+        color: var(--muted);
+        font-size: 0.85rem;
+        line-height: 1.5;
+        max-width: 80ch;
+      }
+
+      /* diagram styling */
+      .box {
+        stroke-width: 1.5;
+      }
+      .bank .box {
+        fill: var(--bank-f);
+        stroke: var(--bank-s);
+      }
+      .bank .gl {
+        fill: var(--bank-t);
+      }
+      .bank .node {
+        stroke: var(--bank-s);
+      }
+      .sec .box {
+        fill: var(--sec-f);
+        stroke: var(--sec-s);
+      }
+      .sec .gl {
+        fill: var(--sec-t);
+      }
+      .sec .node {
+        stroke: var(--sec-s);
+      }
+      .kafka .box {
+        fill: var(--kafka-f);
+        stroke: var(--kafka-s);
+      }
+      .kafka .gl {
+        fill: var(--kafka-t);
+      }
+      .kafka .node {
+        stroke: var(--kafka-s);
+      }
+      .redis .box {
+        fill: var(--redis-f);
+        stroke: var(--redis-s);
+      }
+      .redis .gl {
+        fill: var(--redis-t);
+      }
+      .redis .node {
+        stroke: var(--redis-s);
+      }
+      .rabbit .box {
+        fill: var(--rabbit-f);
+        stroke: var(--rabbit-s);
+      }
+      .rabbit .gl {
+        fill: var(--rabbit-t);
+      }
+      .rabbit .node {
+        stroke: var(--rabbit-s);
+      }
+      .db .box {
+        fill: var(--db-f);
+        stroke: var(--db-s);
+      }
+      .db .gl {
+        fill: var(--db-t);
+      }
+      .db .node {
+        stroke: var(--db-s);
+      }
+      .gl {
+        font: 600 12px var(--font-display);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .node {
+        fill: var(--node);
+        stroke-width: 1.5;
+      }
+      .nt {
+        font: 600 13px var(--font-body);
+        fill: var(--fg);
+        text-anchor: middle;
+      }
+      .ns {
+        font: 400 10.5px var(--font-body);
+        fill: var(--muted);
+        text-anchor: middle;
+      }
+      .ns.mono {
+        font-family: var(--font-mono);
+        font-size: 10px;
+      }
+      .el {
+        font: 500 11px var(--font-body);
+        fill: var(--muted);
+        paint-order: stroke;
+        stroke: var(--bg);
+        stroke-width: 5px;
+        stroke-linejoin: round;
+      }
+
+      .flow {
+        fill: none;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-dasharray: 7 7;
+        animation: dash 0.9s linear infinite;
+      }
+      .flow.bi {
+        stroke-dasharray: none;
+        animation: none;
+      }
+      .flow.bank {
+        stroke: var(--bank-t);
+      }
+      .flow.sec {
+        stroke: var(--sec-t);
+      }
+      .flow.kafka {
+        stroke: var(--kafka-t);
+      }
+      .flow.redis {
+        stroke: var(--redis-t);
+      }
+      .flow.redis {
+        stroke: var(--redis-t);
+      }
+      .flow.rabbit {
+        stroke: var(--rabbit-t);
+      }
+      .flow.db {
+        stroke: var(--db-t);
+      }
+      .flow.auth {
+        stroke: var(--bank-t);
+      }
+      @keyframes dash {
+        to {
+          stroke-dashoffset: -14;
+        }
+      }
+      .dot {
+        stroke: var(--bg);
+        stroke-width: 1.5;
+      }
+      .dot.bank {
+        fill: var(--bank-t);
+      }
+      .dot.sec {
+        fill: var(--sec-t);
+      }
+      .dot.kafka {
+        fill: var(--kafka-t);
+      }
+      .dot.redis {
+        fill: var(--redis-t);
+      }
+      .dot.rabbit {
+        fill: var(--rabbit-t);
+      }
+      .dot.db {
+        fill: var(--db-t);
+      }
+      .mk-bank {
+        fill: var(--bank-t);
+      }
+      .mk-sec {
+        fill: var(--sec-t);
+      }
+      .mk-kafka {
+        fill: var(--kafka-t);
+      }
+      .mk-redis {
+        fill: var(--redis-t);
+      }
+      .mk-rabbit {
+        fill: var(--rabbit-t);
+      }
+      .mk-db {
+        fill: var(--db-t);
+      }
+      .paused .flow {
+        animation-play-state: paused;
+      }
+      .still .dot {
+        display: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .flow {
+          animation: none;
+        }
+      }
+    </style>
+
+    <div class="wrap">
+      <header>
+        <h1>Fraud-Safe Digital Banking Architecture</h1>
+      </header>
+
+      <div class="bar">
+        <button id="toggle" type="button" aria-pressed="false">
+          Pause animation
+        </button>
+      </div>
+
+      <figure>
+        <div class="scroll">
+          <svg
+            id="flow"
+            viewBox="0 0 1360 720"
+            role="img"
+            aria-label="Request flow: user chat flows through security, agent API, AI orchestrator with tool calling, then fans out to data sources via Kafka/RabbitMQ/Redis, with SSE streaming back to UI"
+          >
+            <defs>
+              <marker
+                id="a-bank"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="mk-bank" d="M1 1 L9 5 L1 9 Z" />
+              </marker>
+              <marker
+                id="a-sec"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="mk-sec" d="M1 1 L9 5 L1 9 Z" />
+              </marker>
+              <marker
+                id="a-kafka"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="mk-kafka" d="M1 1 L9 5 L1 9 Z" />
+              </marker>
+              <marker
+                id="a-redis"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="mk-redis" d="M1 1 L9 5 L1 9 Z" />
+              </marker>
+              <marker
+                id="a-rabbit"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="mk-rabbit" d="M1 1 L9 5 L1 9 Z" />
+              </marker>
+              <marker
+                id="a-db"
+                viewBox="0 0 10 10"
+                refX="8"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path class="mk-db" d="M1 1 L9 5 L1 9 Z" />
+              </marker>
+            </defs>
+
+            <!-- groups and nodes -->
+            <g class="bank">
+              <rect
+                class="box"
+                x="20"
+                y="120"
+                width="160"
+                height="380"
+                rx="14"
+              />
+              <text class="gl" x="36" y="146">Bank Client</text>
+              <rect
+                class="node"
+                x="40"
+                y="170"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="100" y="192">Web UI</text>
+              <text class="ns" x="100" y="208">SSE Client</text>
+              <rect
+                class="node"
+                x="40"
+                y="340"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="100" y="362">Mobile App</text>
+              <text class="ns" x="100" y="378">Client SDK</text>
+            </g>
+
+            <g class="sec">
+              <rect
+                class="box"
+                x="220"
+                y="120"
+                width="180"
+                height="380"
+                rx="14"
+              />
+              <text class="gl" x="236" y="146">Edge Security</text>
+              <rect
+                class="node"
+                x="240"
+                y="170"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="310" y="192">Rate Limiter</text>
+              <text class="ns" x="310" y="208">IP + chat</text>
+              <rect
+                class="node"
+                x="240"
+                y="300"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="310" y="322">CORS Filter</text>
+              <text class="ns" x="310" y="338">strict origins</text>
+              <rect
+                class="node"
+                x="240"
+                y="430"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="310" y="452">IP Validation</text>
+              <text class="ns" x="310" y="468">geolocation</text>
+            </g>
+
+            <g class="bank">
+              <rect
+                class="box"
+                x="440"
+                y="120"
+                width="200"
+                height="460"
+                rx="14"
+              />
+              <text class="gl" x="456" y="146">Agent API</text>
+              <rect
+                class="node"
+                x="480"
+                y="170"
+                width="130"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="545" y="192">/api/agent/chat</text>
+              <text class="ns mono" x="545" y="208">POST, JSON</text>
+              <rect
+                class="node"
+                x="480"
+                y="260"
+                width="130"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="545" y="282">AI Orchestrator</text>
+              <text class="ns" x="545" y="298">reactive flow</text>
+              <rect
+                class="node"
+                x="480"
+                y="350"
+                width="130"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="545" y="372">Guardrail</text>
+              <text class="ns" x="545" y="388">input/output check</text>
+              <rect
+                class="node"
+                x="480"
+                y="440"
+                width="130"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="545" y="462">Chat Memory</text>
+              <text class="ns" x="545" y="478">message window</text>
+              <rect
+                class="node"
+                x="480"
+                y="530"
+                width="130"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="545" y="552">Tool Observer</text>
+              <text class="ns" x="545" y="568">emits events</text>
+              <rect
+                class="node"
+                x="480"
+                y="620"
+                width="130"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="545" y="642">Tool Calling</text>
+              <text class="ns" x="545" y="658">advisor chain</text>
+            </g>
+
+            <g class="sec">
+              <rect
+                class="box"
+                x="680"
+                y="120"
+                width="180"
+                height="420"
+                rx="14"
+              />
+              <text class="gl" x="696" y="146">Advisor Chain</text>
+              <rect
+                class="node"
+                x="700"
+                y="170"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="770" y="192">Guardrail</text>
+              <text class="ns" x="770" y="208">input + output</text>
+              <rect
+                class="node"
+                x="700"
+                y="260"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="770" y="282">Chat Memory</text>
+              <text class="ns" x="770" y="298">message window</text>
+              <rect
+                class="node"
+                x="700"
+                y="330"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="770" y="352">Tool Observer</text>
+              <text class="ns" x="770" y="368">emits events</text>
+              <rect
+                class="node"
+                x="700"
+                y="400"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="770" y="422">Tool Calling</text>
+              <text class="ns" x="770" y="438">tool loop</text>
+            </g>
+
+            <g class="kafka">
+              <rect
+                class="box"
+                x="900"
+                y="120"
+                width="180"
+                height="420"
+                rx="14"
+              />
+              <text class="gl" x="916" y="146">Kafka</text>
+              <rect
+                class="node"
+                x="930"
+                y="170"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1000" y="192">transactions</text>
+              <text class="ns" x="1000" y="208">event stream</text>
+              <rect
+                class="node"
+                x="930"
+                y="260"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1000" y="282">system events</text>
+              <text class="ns" x="1000" y="298">async comm</text>
+              <rect
+                class="node"
+                x="930"
+                y="330"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1000" y="352">payment orders</text>
+              <text class="ns" x="1000" y="368">pub/sub</text>
+              <rect
+                class="node"
+                x="930"
+                y="400"
+                width="140"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1000" y="438">fraud alerts</text>
+              <text class="ns" x="1000" y="454">real-time</text>
+            </g>
+
+            <g class="rabbit">
+              <rect
+                class="box"
+                x="1100"
+                y="120"
+                width="160"
+                height="420"
+                rx="14"
+              />
+              <text class="gl" x="1116" y="146">RabbitMQ</text>
+              <rect
+                class="node"
+                x="1130"
+                y="170"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1190" y="192">commands</text>
+              <text class="ns" x="1190" y="208">coordination</text>
+              <rect
+                class="node"
+                x="1130"
+                y="260"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1190" y="282">sagas</text>
+              <text class="ns" x="1190" y="298">distributed tx</text>
+              <rect
+                class="node"
+                x="1130"
+                y="330"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1190" y="352">retries</text>
+              <text class="ns" x="1190" y="368">failure handling</text>
+              <rect
+                class="node"
+                x="1130"
+                y="400"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="1190" y="438">correlation</text>
+              <text class="ns" x="1190" y="454">message routing</text>
+            </g>
+
+            <g class="redis">
+              <rect
+                class="box"
+                x="20"
+                y="540"
+                width="160"
+                height="150"
+                rx="14"
+              />
+              <text class="gl" x="36" y="566">Redis</text>
+              <rect
+                class="node"
+                x="40"
+                y="590"
+                width="120"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="100" y="612">session cache</text>
+              <text class="ns" x="100" y="628">user sessions</text>
+              <rect
+                class="node"
+                x="40"
+                y="660"
+                width="120"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="100" y="682">rate limits</text>
+              <text class="ns" x="100" y="698">throttling</text>
+              <rect
+                class="node"
+                x="40"
+                y="730"
+                width="120"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="100" y="752">token blacklist</text>
+              <text class="ns" x="100" y="768">auth tokens</text>
+            </g>
+
+            <g class="db">
+              <rect
+                class="box"
+                x="220"
+                y="540"
+                width="200"
+                height="180"
+                rx="14"
+              />
+              <text class="gl" x="236" y="566">PostgreSQL</text>
+              <rect
+                class="node"
+                x="240"
+                y="590"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="300" y="612">users table</text>
+              <text class="ns" x="300" y="628">auth + profiles</text>
+              <rect
+                class="node"
+                x="240"
+                y="660"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="300" y="682">accounts table</text>
+              <text class="ns" x="300" y="676">banking data</text>
+              <rect
+                class="node"
+                x="240"
+                y="730"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="300" y="752">transactions table</text>
+              <text class="ns" x="300" y="746">transaction ledger</text>
+              <rect
+                class="node"
+                x="240"
+                y="800"
+                width="120"
+                height="50"
+                rx="10"
+              />
+              <text class="nt" x="300" y="822">payments table</text>
+              <text class="ns" x="300" y="816">payment records</text>
+            </g>
+
+            <g class="bank">
+              <rect
+                class="box"
+                x="460"
+                y="540"
+                width="200"
+                height="150"
+                rx="14"
+              />
+              <text class="gl" x="476" y="566">Tools & Data</text>
+              <rect
+                class="node"
+                x="490"
+                y="590"
+                width="130"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="555" y="612">GitHub API</text>
+              <text class="ns" x="555" y="628">repos & skills</text>
+              <rect
+                class="node"
+                x="490"
+                y="660"
+                width="130"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="555" y="682">LinkedIn</text>
+              <text class="ns" x="555" y="698">auth-checked profiles</text>
+              <rect
+                class="node"
+                x="490"
+                y="730"
+                width="130"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="555" y="752">Portfolio Site</text>
+              <text class="ns" x="555" y="746">Jsoup scraping</text>
+            </g>
+
+            <g class="sec">
+              <rect
+                class="box"
+                x="700"
+                y="540"
+                width="180"
+                height="150"
+                rx="14"
+              />
+              <text class="gl" x="716" y="566">Security Controls</text>
+              <rect
+                class="node"
+                x="720"
+                y="590"
+                width="140"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="780" y="612">Input Validation</text>
+              <text class="ns" x="780" y="628">sanitization</text>
+              <rect
+                class="node"
+                x="720"
+                y="660"
+                width="140"
+                height="46"
+                rx="10"
+              />
+              <text class="nt" x="780" y="682">Rate Limiting</text>
+              <text class="ns" x="780" y="698">per-IP limits</text>
+            </g>
+
+            <!-- flows -->
+            <path
+              id="p1"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="0"
+              d="M110 200 V280"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p2"
+              class="flow sec"
+              data-kind="sec"
+              data-delays="0.5"
+              d="M180 250 H280"
+              marker-end="url(#a-sec)"
+            />
+            <path
+              id="p3"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="1"
+              d="M310 220 V180"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p4"
+              class="flow bank bi"
+              data-kind="bank"
+              data-bi="1"
+              data-delays="1.2"
+              d="M310 200 V150"
+              marker-start="url(#a-bank)"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p5"
+              class="flow kafka"
+              data-kind="kafka"
+              data-delays="1.5,2,2.5"
+              d="M500 200 V280 H580"
+              marker-end="url(#a-kafka)"
+            />
+            <path
+              id="p6"
+              class="flow rabbit"
+              data-kind="rabbit"
+              data-delays="2"
+              d="M620 220 H680 V170 H720"
+              marker-end="url(#a-rabbit)"
+            />
+            <path
+              id="p7"
+              class="flow redis"
+              data-kind="redis"
+              data-delays="2.5"
+              d="M260 600 V660 H380"
+              marker-end="url(#a-redis)"
+            />
+            <path
+              id="p8"
+              class="flow db"
+              data-kind="db"
+              data-delays="3,3.5,4"
+              d="M260 620 V780 H460"
+              marker-end="url(#a-db)"
+            />
+            <path
+              id="p9"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="3.5"
+              d="M555 200 V250"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p10"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="4"
+              d="M555 300 V340"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p11"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="4.5"
+              d="M555 400 V440"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p12"
+              class="flow bank bi"
+              data-kind="bank"
+              data-bi="1"
+              data-delays="5"
+              d="M555 500 V580"
+              marker-start="url(#a-bank)"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p13"
+              class="flow sec"
+              data-kind="sec"
+              data-delays="5.5"
+              d="M700 250 H660 V560 H700"
+              marker-end="url(#a-sec)"
+            />
+            <path
+              id="p14"
+              class="flow kafka"
+              data-kind="kafka"
+              data-delays="6"
+              d="M850 250 H890 V219 H930"
+              marker-end="url(#a-kafka)"
+            />
+            <path
+              id="p15"
+              class="flow kafka"
+              data-kind="kafka"
+              data-delays="6"
+              d="M850 300 H890 V288 H930"
+              marker-end="url(#a-kafka)"
+            />
+            <path
+              id="p16"
+              class="flow kafka"
+              data-kind="kafka"
+              data-delays="6"
+              d="M850 350 H890 V357 H930"
+              marker-end="url(#a-kafka)"
+            />
+            <path
+              id="p17"
+              class="flow kafka"
+              data-kind="kafka"
+              data-delays="6"
+              d="M850 400 H890 V426 H930"
+              marker-end="url(#a-kafka)"
+            />
+            <path
+              id="p18"
+              class="flow kafka"
+              data-kind="kafka"
+              data-delays="6"
+              d="M850 450 H930"
+              marker-end="url(#a-kafka)"
+            />
+            <path
+              id="p19"
+              class="flow rabbit"
+              data-kind="rabbit"
+              data-delays="7.5"
+              d="M1000 280 H1080"
+              marker-end="url(#a-rabbit)"
+            />
+            <path
+              id="p20"
+              class="flow rabbit"
+              data-kind="rabbit"
+              data-delays="7"
+              d="M1000 340 H1080"
+              marker-end="url(#a-rabbit)"
+            />
+            <path
+              id="p21"
+              class="flow rabbit"
+              data-kind="rabbit"
+              data-delays="6.5"
+              d="M1000 400 H1060 V440 H1080"
+              marker-end="url(#a-rabbit)"
+            />
+            <path
+              id="p22"
+              class="flow rabbit"
+              data-kind="rabbit"
+              data-delays="6"
+              d="M1000 460 H1060 V440 H1080"
+              marker-end="url(#a-rabbit)"
+            />
+            <path
+              id="p23"
+              class="flow db"
+              data-kind="db"
+              data-delays="8,8.5,9"
+              d="M280 700 H480"
+              marker-end="url(#a-db)"
+            />
+            <path
+              id="p24"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="5.5"
+              d="M780 200 V250"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p25"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="6"
+              d="M780 300 V340"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p26"
+              class="flow bank"
+              data-kind="bank"
+              data-delays="6.5"
+              d="M780 400 V440"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p27"
+              class="flow bank bi"
+              data-kind="bank"
+              data-bi="1"
+              data-delays="7"
+              d="M780 500 V580"
+              marker-start="url(#a-bank)"
+              marker-end="url(#a-bank)"
+            />
+            <path
+              id="p28"
+              class="flow sec"
+              data-kind="sec"
+              data-delays="7.5"
+              d="M900 250 H860 V570 H820"
+              marker-end="url(#a-sec)"
+            />
+
+            <!-- edge labels -->
+            <text class="el" x="100" y="240">HTTPS JSON</text>
+            <text class="el" x="200" y="310" text-anchor="middle">
+              SSE request
+            </text>
+            <text class="el" x="430" y="369">check</text>
+            <text class="el" x="680" y="566">prompt / tokens</text>
+            <text class="el" x="300" y="512" text-anchor="middle">
+              stream tokens
+            </text>
+            <text class="el" x="580" y="380" text-anchor="middle">
+              Kafka event
+            </text>
+            <text class="el" x="730" y="290" text-anchor="middle">
+              RabbitMQ cmd
+            </text>
+            <text class="el" x="320" y="680" text-anchor="middle">
+              Redis cache
+            </text>
+            <text class="el" x="380" y="840" text-anchor="middle">
+              PostgreSQL ledger
+            </text>
+
+            <g id="dots"></g>
+          </svg>
+        </div>
+      </figure>
+    </div>
+
+    <script>
+      (function () {
+        var NS = "http://www.w3.org/2000/svg";
+        var svg = document.getElementById("flow");
+        var layer = document.getElementById("dots");
+        var CYCLE = 14,
+          SPEED = 140;
+
+        function add(parent, tag, attrs) {
+          var el = document.createElementNS(NS, tag);
+          for (var k in attrs) el.setAttribute(k, attrs[k]);
+          parent.appendChild(el);
+          return el;
+        }
+
+        function dot(path, kind, start, travel, reverse) {
+          var a = Math.max(start / CYCLE, 0.0001);
+          var b = Math.min((start + travel) / CYCLE, 0.9999);
+          var c = add(layer, "circle", {
+            r: 4.5,
+            cx: 0,
+            cy: 0,
+            opacity: 0,
+            class: "dot " + kind,
+          });
+          var m = add(c, "animateMotion", {
+            dur: CYCLE + "s",
+            repeatCount: "indefinite",
+            calcMode: "linear",
+            keyPoints: reverse ? "1;1;0;0" : "0;0;1;1",
+            keyTimes: "0;" + a + ";" + b + ";1",
+          });
+          add(m, "mpath", { href: "#" + path.id });
+          add(c, "animate", {
+            attributeName: "opacity",
+            values: "0;1;0",
+            keyTimes: "0;" + a + ";" + b,
+            calcMode: "discrete",
+            dur: CYCLE + "s",
+            repeatCount: "indefinite",
+          });
+        }
+
+        document.querySelectorAll("path.flow").forEach(function (p) {
+          var travel = Math.max(0.5, p.getTotalLength() / SPEED);
+          var kind = p.getAttribute("data-kind");
+          p.getAttribute("data-delays")
+            .split(",")
+            .forEach(function (s) {
+              var d = parseFloat(s);
+              dot(p, kind, d, travel, false);
+              if (p.getAttribute("data-bi") === "1")
+                dot(p, kind, d + travel, travel, true);
+            });
+        });
+
+        var btn = document.getElementById("toggle");
+        var paused = false;
+        function setPaused(v) {
+          paused = v;
+          document.body.classList.toggle("paused", v);
+          document.body.classList.remove("still");
+          if (v) svg.pauseAnimations();
+          else svg.unpauseAnimations();
+          btn.textContent = v ? "Play animation" : "Pause animation";
+          btn.setAttribute("aria-pressed", v ? "true" : "false");
+        }
+        btn.addEventListener("click", function () {
+          setPaused(!paused);
+        });
+
+        if (
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          setPaused(true);
+          document.body.classList.add("still");
+        }
+      })();
+    </script>
+  </body>
+</html>

@@ -10,7 +10,7 @@ import org.springframework.core.Ordered;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(FilterRegistrationBean.class)
-public class CorrelationFilterConfig {
+public class CorrelationFilterConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(CorrelationIdFilter.class)

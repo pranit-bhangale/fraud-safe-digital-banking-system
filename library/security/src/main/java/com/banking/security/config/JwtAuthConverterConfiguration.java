@@ -13,7 +13,7 @@ import java.util.List;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(JwtAuthenticationConverter.class)
-public class JwtAuthConverterConfig {
+public class JwtAuthConverterConfiguration {
 
     private static final String ROLE_PREFIX = "ROLE_";
     private static final String ROLES_CLAIM = "roles";

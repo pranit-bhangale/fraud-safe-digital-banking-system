@@ -39,8 +39,8 @@ import java.util.Set;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass({SecurityFilterChain.class, JwtDecoder.class})
 @EnableWebSecurity
-@EnableMethodSecurity(prePostEnabled = true)
-public class SecurityConfig {
+@EnableMethodSecurity
+public class SecurityConfiguration {
 
     private static final String[] DEFAULT_PUBLIC_ENDPOINTS = {
             "/actuator/health",
@@ -78,8 +78,7 @@ public class SecurityConfig {
     @Bean
     @ConditionalOnMissingBean(CorsConfigurationSource.class)
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${banking.security.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}")
-            final List<String> allowedOriginPatterns) {
+            @Value("${banking.security.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*}") final List<String> allowedOriginPatterns) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOriginPatterns(allowedOriginPatterns);
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"));
@@ -140,8 +139,9 @@ public class SecurityConfig {
      */
     private RequestMatcher buildPublicEndpointsMatcher(String[] endpoints) {
         if (endpoints == null || endpoints.length == 0) return _ -> false;
+        PathPatternRequestMatcher.Builder builder = PathPatternRequestMatcher.withDefaults();
         RequestMatcher[] matchers = Arrays.stream(endpoints)
-                .map(pattern -> PathPatternRequestMatcher.withDefaults().matcher(pattern))
+                .<RequestMatcher>map(builder::matcher)
                 .toArray(RequestMatcher[]::new);
         return new OrRequestMatcher(matchers);
     }

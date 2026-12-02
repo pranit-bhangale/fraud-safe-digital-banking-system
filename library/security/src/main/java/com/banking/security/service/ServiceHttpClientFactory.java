@@ -47,22 +47,18 @@ public class ServiceHttpClientFactory implements DisposableBean {
      * @return proxy instance ready for dependency injection
      */
     public <T> T createClient(
-            final String baseUrl,
-            final Class<T> clientType,
+            final String baseUrl, final Class<T> clientType,
             final ClientHttpRequestInterceptor... extraInterceptors) {
         if (baseUrl == null || baseUrl.isBlank()) {
             throw new IllegalArgumentException("baseUrl must not be blank for client: " + clientType.getSimpleName());
         }
         Objects.requireNonNull(clientType, "clientType must not be null");
-
         final boolean usesLoadBalancer = baseUrl.startsWith("lb://");
         final String effectiveUrl = usesLoadBalancer ? "http://" + baseUrl.substring(5) : baseUrl;
-
         final RestClient.Builder builder = RestClient.builder()
                 .baseUrl(effectiveUrl)
                 .requestFactory(this.requestFactory)
                 .requestInterceptor(this.authInterceptor);
-
         if (extraInterceptors != null) {
             for (final ClientHttpRequestInterceptor extra : extraInterceptors) {
                 if (extra != null) {

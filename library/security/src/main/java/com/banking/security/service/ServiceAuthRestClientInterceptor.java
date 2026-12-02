@@ -3,6 +3,7 @@ package com.banking.security.service;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
@@ -25,21 +26,24 @@ public class ServiceAuthRestClientInterceptor implements ClientHttpRequestInterc
 
     private final ServiceTokenProvider serviceTokenProvider;
 
+    private static String resolveInboundAuthorization() {
+        if (!(RequestContextHolder.getRequestAttributes()
+                instanceof ServletRequestAttributes attributes)) return null;
+        final HttpServletRequest servletRequest = attributes.getRequest();
+        final String authorization = servletRequest.getHeader(ServiceTokenConstants.AUTHORIZATION_HEADER);
+        return (authorization != null && !authorization.isBlank()) ? authorization : null;
+    }
+
     @Override
-    public ClientHttpResponse intercept(
-            final HttpRequest request,
-            final byte[] body,
+    public @NullMarked ClientHttpResponse intercept(
+            final HttpRequest request, final byte[] body,
             final ClientHttpRequestExecution execution) throws IOException {
         final HttpHeaders headers = request.getHeaders();
         final String serviceBearer = ServiceTokenConstants.BEARER_PREFIX + serviceTokenProvider.getServiceToken();
-
-        // Always attach cryptographically signed service identity for downstream internal trust checks
         headers.set(ServiceTokenConstants.SERVICE_TOKEN_HEADER, serviceBearer);
         if (!headers.containsHeader(ServiceTokenConstants.API_VERSION_HEADER)) {
             headers.set(ServiceTokenConstants.API_VERSION_HEADER, ServiceTokenConstants.DEFAULT_API_VERSION);
         }
-
-        // Preserve user Authorization header if not already set; otherwise fall back to service JWT
         if (!headers.containsHeader(ServiceTokenConstants.AUTHORIZATION_HEADER)) {
             final String inboundAuth = resolveInboundAuthorization();
             if (inboundAuth != null) {
@@ -50,16 +54,6 @@ public class ServiceAuthRestClientInterceptor implements ClientHttpRequestInterc
                         request.getMethod(), request.getURI().getPath());
             }
         }
-
         return execution.execute(request, body);
-    }
-
-    private static String resolveInboundAuthorization() {
-        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
-            return null;
-        }
-        final HttpServletRequest servletRequest = attributes.getRequest();
-        final String authorization = servletRequest.getHeader(ServiceTokenConstants.AUTHORIZATION_HEADER);
-        return (authorization != null && !authorization.isBlank()) ? authorization : null;
     }
 }
