@@ -17,14 +17,11 @@ import java.io.IOException;
 /**
  * {@link ClientHttpRequestInterceptor} for Spring {@code RestClient} / {@code @HttpExchange}
  * inter-service calls. Forwards the caller's Bearer JWT when executing inside an active HTTP
- * request, falls back to a signed service JWT on async/Kafka/background threads, and always
- * attaches {@code X-Service-Token} for cryptographic service verification.
+ * request, and always attaches {@code X-Service-Token} for cryptographic service verification.
  */
 @Slf4j
 @RequiredArgsConstructor
 public class ServiceAuthRestClientInterceptor implements ClientHttpRequestInterceptor {
-
-    private final ServiceTokenProvider serviceTokenProvider;
 
     private static String resolveInboundAuthorization() {
         if (!(RequestContextHolder.getRequestAttributes()
@@ -36,23 +33,15 @@ public class ServiceAuthRestClientInterceptor implements ClientHttpRequestInterc
 
     @Override
     public @NullMarked ClientHttpResponse intercept(
-            final HttpRequest request, final byte[] body,
+            final HttpRequest request,
+            final byte[] body,
             final ClientHttpRequestExecution execution) throws IOException {
         final HttpHeaders headers = request.getHeaders();
-        final String serviceBearer = ServiceTokenConstants.BEARER_PREFIX + serviceTokenProvider.getServiceToken();
-        headers.set(ServiceTokenConstants.SERVICE_TOKEN_HEADER, serviceBearer);
+        final String inboundAuth = resolveInboundAuthorization();
+        if (inboundAuth != null) headers.set(ServiceTokenConstants.AUTHORIZATION_HEADER, inboundAuth);
+        headers.set(ServiceTokenConstants.SERVICE_TOKEN_HEADER, ServiceTokenConstants.BEARER_PREFIX);
         if (!headers.containsHeader(ServiceTokenConstants.API_VERSION_HEADER)) {
             headers.set(ServiceTokenConstants.API_VERSION_HEADER, ServiceTokenConstants.DEFAULT_API_VERSION);
-        }
-        if (!headers.containsHeader(ServiceTokenConstants.AUTHORIZATION_HEADER)) {
-            final String inboundAuth = resolveInboundAuthorization();
-            if (inboundAuth != null) {
-                headers.set(ServiceTokenConstants.AUTHORIZATION_HEADER, inboundAuth);
-            } else {
-                headers.set(ServiceTokenConstants.AUTHORIZATION_HEADER, serviceBearer);
-                log.trace("[ServiceAuthInterceptor] Attaching service JWT fallback for {} {}",
-                        request.getMethod(), request.getURI().getPath());
-            }
         }
         return execution.execute(request, body);
     }

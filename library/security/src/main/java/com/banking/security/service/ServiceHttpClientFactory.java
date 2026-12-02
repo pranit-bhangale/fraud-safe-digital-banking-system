@@ -61,12 +61,9 @@ public class ServiceHttpClientFactory implements DisposableBean {
                 .requestInterceptor(this.authInterceptor);
         if (extraInterceptors != null) {
             for (final ClientHttpRequestInterceptor extra : extraInterceptors) {
-                if (extra != null) {
-                    builder.requestInterceptor(extra);
-                }
+                if (extra != null) builder.requestInterceptor(extra);
             }
         }
-
         final RestClient restClient = builder.build();
         log.info("[ServiceHttpClientFactory:Created] client={}, targetUrl={}, loadBalanced={}",
                 clientType.getSimpleName(), effectiveUrl, usesLoadBalancer);

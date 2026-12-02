@@ -1,4 +1,4 @@
-﻿package com.banking.security.config;
+package com.banking.security.config;
 
 import com.banking.security.service.ServiceTokenVerifier;
 import com.banking.security.util.LoadKey;
