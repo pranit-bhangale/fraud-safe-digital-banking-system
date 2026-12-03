@@ -1,1171 +1,1415 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
+<head>
+    <meta charset="utf-8"/>
     <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
+            content="width=device-width,initial-scale=1,viewport-fit=cover"
+            name="viewport"
     />
     <title>Fraud-Safe Digital Banking System — Live Architecture Canvas</title>
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+            rel="stylesheet"
     />
     <style>
-      :root {
-        color-scheme: light;
-        --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
-        --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-        --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+        :root {
+            color-scheme: light;
+            --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+            --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+            --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
 
-        --bg: #f3f6fa;
-        --canvas-bg: #eef2f7;
-        --canvas-dot: #cfd9e4;
-        --surface: #ffffff;
-        --surface-2: #f1f5f9;
-        --fg: #121e2a;
-        --muted: #4b5d70;
-        --svg-sub: #334155;
-        --svg-edge: #1e293b;
-        --line: #d2dce6;
+            --bg: #f3f6fa;
+            --canvas-bg: #eef2f7;
+            --canvas-dot: #cfd9e4;
+            --surface: #ffffff;
+            --surface-2: #f1f5f9;
+            --fg: #121e2a;
+            --muted: #4b5d70;
+            --svg-sub: #334155;
+            --svg-edge: #1e293b;
+            --line: #d2dce6;
 
-        --bank-f: #e8f1ff;
-        --bank-s: #93b8f5;
-        --bank-t: #1d4ed8;
+            --bank-f: #e8f1ff;
+            --bank-s: #93b8f5;
+            --bank-t: #1d4ed8;
 
-        --sec-f: #f1ebfe;
-        --sec-s: #b59df2;
-        --sec-t: #6d28d9;
+            --sec-f: #f1ebfe;
+            --sec-s: #b59df2;
+            --sec-t: #6d28d9;
 
-        --ai-f: #ecfdf5;
-        --ai-s: #6ee7b7;
-        --ai-t: #047857;
+            --ai-f: #ecfdf5;
+            --ai-s: #6ee7b7;
+            --ai-t: #047857;
 
-        --kafka-f: #e0f7fa;
-        --kafka-s: #5ecad8;
-        --kafka-t: #0e7490;
+            --kafka-f: #e0f7fa;
+            --kafka-s: #5ecad8;
+            --kafka-t: #0e7490;
 
-        --rabbit-f: #fef7e0;
-        --rabbit-s: #f3c65f;
-        --rabbit-t: #b45309;
+            --rabbit-f: #fef7e0;
+            --rabbit-s: #f3c65f;
+            --rabbit-t: #b45309;
 
-        --redis-f: #fceef2;
-        --redis-s: #eba5ba;
-        --redis-t: #be123c;
+            --redis-f: #fceef2;
+            --redis-s: #eba5ba;
+            --redis-t: #be123c;
 
-        --db-f: #edf2f7;
-        --db-s: #9aa7b8;
-        --db-t: #334155;
+            --db-f: #edf2f7;
+            --db-s: #9aa7b8;
+            --db-t: #334155;
 
-        --plat-f: #eef2ff;
-        --plat-s: #a5b4fc;
-        --plat-t: #4338ca;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
-          color-scheme: dark;
-          --bg: #0a1017;
-          --canvas-bg: #0d151e;
-          --canvas-dot: #1d2a38;
-          --surface: #121b25;
-          --surface-2: #182330;
-          --fg: #e7eef5;
-          --muted: #a8b8c8;
-          --svg-sub: #cbd5e1;
-          --svg-edge: #e2e8f0;
-          --line: #233140;
-
-          --bank-f: #11223b;
-          --bank-s: #2e5fa8;
-          --bank-t: #60a5fa;
-
-          --sec-f: #1f1638;
-          --sec-s: #5e3fa8;
-          --sec-t: #c4b5fd;
-
-          --ai-f: #0e2821;
-          --ai-s: #1e7558;
-          --ai-t: #34d399;
-
-          --kafka-f: #0d2831;
-          --kafka-s: #1f7488;
-          --kafka-t: #22d3ee;
-
-          --rabbit-f: #2a1f0d;
-          --rabbit-s: #8a5e19;
-          --rabbit-t: #fbbf24;
-
-          --redis-f: #2b141f;
-          --redis-s: #8f2a4a;
-          --redis-t: #fb7185;
-
-          --db-f: #17202b;
-          --db-s: #425264;
-          --db-t: #94a3b8;
-
-          --plat-f: #171b38;
-          --plat-s: #4854a8;
-          --plat-t: #818cf8;
+            --plat-f: #eef2ff;
+            --plat-s: #a5b4fc;
+            --plat-t: #4338ca;
         }
-      }
 
-      :root[data-theme="dark"] {
-        color-scheme: dark;
-        --bg: #0a1017;
-        --canvas-bg: #0d151e;
-        --canvas-dot: #1d2a38;
-        --surface: #121b25;
-        --surface-2: #182330;
-        --fg: #e7eef5;
-        --muted: #a8b8c8;
-        --svg-sub: #cbd5e1;
-        --svg-edge: #e2e8f0;
-        --line: #233140;
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0a1017;
+                --canvas-bg: #0d151e;
+                --canvas-dot: #1d2a38;
+                --surface: #121b25;
+                --surface-2: #182330;
+                --fg: #e7eef5;
+                --muted: #a8b8c8;
+                --svg-sub: #cbd5e1;
+                --svg-edge: #e2e8f0;
+                --line: #233140;
 
-        --bank-f: #11223b;
-        --bank-s: #2e5fa8;
-        --bank-t: #60a5fa;
+                --bank-f: #11223b;
+                --bank-s: #2e5fa8;
+                --bank-t: #60a5fa;
 
-        --sec-f: #1f1638;
-        --sec-s: #5e3fa8;
-        --sec-t: #c4b5fd;
+                --sec-f: #1f1638;
+                --sec-s: #5e3fa8;
+                --sec-t: #c4b5fd;
 
-        --ai-f: #0e2821;
-        --ai-s: #1e7558;
-        --ai-t: #34d399;
+                --ai-f: #0e2821;
+                --ai-s: #1e7558;
+                --ai-t: #34d399;
 
-        --kafka-f: #0d2831;
-        --kafka-s: #1f7488;
-        --kafka-t: #22d3ee;
+                --kafka-f: #0d2831;
+                --kafka-s: #1f7488;
+                --kafka-t: #22d3ee;
 
-        --rabbit-f: #2a1f0d;
-        --rabbit-s: #8a5e19;
-        --rabbit-t: #fbbf24;
+                --rabbit-f: #2a1f0d;
+                --rabbit-s: #8a5e19;
+                --rabbit-t: #fbbf24;
 
-        --redis-f: #2b141f;
-        --redis-s: #8f2a4a;
-        --redis-t: #fb7185;
+                --redis-f: #2b141f;
+                --redis-s: #8f2a4a;
+                --redis-t: #fb7185;
 
-        --db-f: #17202b;
-        --db-s: #425264;
-        --db-t: #94a3b8;
+                --db-f: #17202b;
+                --db-s: #425264;
+                --db-t: #94a3b8;
 
-        --plat-f: #171b38;
-        --plat-s: #4854a8;
-        --plat-t: #818cf8;
-      }
+                --plat-f: #171b38;
+                --plat-s: #4854a8;
+                --plat-t: #818cf8;
+            }
+        }
 
-      * {
-        box-sizing: border-box;
-      }
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0a1017;
+            --canvas-bg: #0d151e;
+            --canvas-dot: #1d2a38;
+            --surface: #121b25;
+            --surface-2: #182330;
+            --fg: #e7eef5;
+            --muted: #a8b8c8;
+            --svg-sub: #cbd5e1;
+            --svg-edge: #e2e8f0;
+            --line: #233140;
 
-      /* Custom dark/light thin scrollbars (removes bright white browser scrollbar) */
-      * {
-        scrollbar-width: thin;
-        scrollbar-color: var(--line) transparent;
-      }
-      ::-webkit-scrollbar {
-        width: 7px;
-        height: 7px;
-      }
-      ::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: var(--line);
-        border-radius: 999px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: var(--muted);
-      }
+            --bank-f: #11223b;
+            --bank-s: #2e5fa8;
+            --bank-t: #60a5fa;
 
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--fg);
-        font-family: var(--font-body);
-        padding: 18px max(16px, env(safe-area-inset-right, 0px)) 32px
-          max(16px, env(safe-area-inset-left, 0px));
-      }
+            --sec-f: #1f1638;
+            --sec-s: #5e3fa8;
+            --sec-t: #c4b5fd;
 
-      .wrap {
-        max-width: 1760px;
-        margin: 0 auto;
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
+            --ai-f: #0e2821;
+            --ai-s: #1e7558;
+            --ai-t: #34d399;
 
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 10px 24px;
-      }
+            --kafka-f: #0d2831;
+            --kafka-s: #1f7488;
+            --kafka-t: #22d3ee;
 
-      h1 {
-        font-family: var(--font-display);
-        font-weight: 700;
-        font-size: clamp(1.28rem, 2vw, 1.75rem);
-        margin: 0;
-        letter-spacing: -0.02em;
-      }
+            --rabbit-f: #2a1f0d;
+            --rabbit-s: #8a5e19;
+            --rabbit-t: #fbbf24;
 
-      .sub {
-        margin: 4px 0 0;
-        color: var(--muted);
-        font-size: 0.86rem;
-        line-height: 1.45;
-      }
+            --redis-f: #2b141f;
+            --redis-s: #8f2a4a;
+            --redis-t: #fb7185;
 
-      .badges {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
+            --db-f: #17202b;
+            --db-s: #425264;
+            --db-t: #94a3b8;
 
-      .badge {
-        font: 500 0.74rem var(--font-mono);
-        padding: 4px 10px;
-        border-radius: 999px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        color: var(--muted);
-      }
+            --plat-f: #171b38;
+            --plat-s: #4854a8;
+            --plat-t: #818cf8;
+        }
 
-      .badge strong {
-        color: var(--fg);
-      }
+        * {
+            box-sizing: border-box;
+        }
 
-      .controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 10px 14px;
-        border-radius: 12px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-      }
+        /* Custom dark/light thin scrollbars (removes bright white browser scrollbar) */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--line) transparent;
+        }
 
-      .filters,
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 7px;
-      }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
 
-      button {
-        font: 500 0.78rem var(--font-body);
-        color: var(--fg);
-        background: var(--surface-2);
-        border: 1px solid var(--line);
-        border-radius: 8px;
-        padding: 6px 11px;
-        cursor: pointer;
-        transition:
-          border-color 0.15s,
-          background-color 0.15s;
-      }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
 
-      button:hover {
-        border-color: var(--bank-t);
-      }
+        ::-webkit-scrollbar-thumb {
+            background: var(--line);
+            border-radius: 999px;
+        }
 
-      button.active {
-        background: var(--bank-t);
-        border-color: var(--bank-t);
-        color: #fff;
-      }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--muted);
+        }
 
-      button:focus-visible {
-        outline: 2px solid var(--bank-t);
-        outline-offset: 2px;
-      }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: var(--font-body);
+            padding: 18px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px));
+        }
 
-      .legend {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 18px;
-        margin: 0;
-        padding: 0 2px;
-        list-style: none;
-        font-size: 0.76rem;
-        color: var(--muted);
-      }
+        .wrap {
+            max-width: 1760px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
 
-      .legend li {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px 24px;
+        }
 
-      .swatch {
-        width: 16px;
-        height: 4px;
-        border-radius: 2px;
-        display: inline-block;
-      }
+        h1 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            font-size: clamp(1.28rem, 2vw, 1.75rem);
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
 
-      /* Interactive Pan & Zoom Canvas Viewport */
-      .canvas-shell {
-        position: relative;
-        width: 100%;
-        height: clamp(500px, 68vh, 800px);
-        overflow: hidden;
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        background-color: var(--canvas-bg);
-        background-image: radial-gradient(var(--canvas-dot) 1.15px, transparent 1.15px);
-        background-size: 22px 22px;
-        cursor: grab;
-        user-select: none;
-        touch-action: none;
-        box-shadow: 0 10px 28px rgba(8, 16, 28, 0.08);
-      }
+        .sub {
+            margin: 4px 0 0;
+            color: var(--muted);
+            font-size: 0.86rem;
+            line-height: 1.45;
+        }
 
-      .canvas-shell.dragging {
-        cursor: grabbing;
-      }
+        .badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
 
-      .canvas-stage {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-      }
+        .badge {
+            font: 500 0.74rem var(--font-mono);
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            color: var(--muted);
+        }
 
-      #flow {
-        display: block;
-        width: 100%;
-        height: 100%;
-        text-rendering: geometricPrecision;
-        -webkit-font-smoothing: antialiased;
-      }
+        .badge strong {
+            color: var(--fg);
+        }
 
-      .zoom-hud {
-        position: absolute;
-        right: 14px;
-        bottom: 14px;
-        z-index: 10;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 8px;
-        border-radius: 10px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
-      }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+        }
 
-      .zoom-hud button {
-        padding: 4px 9px;
-        font-family: var(--font-mono);
-        font-size: 0.76rem;
-      }
+        .filters,
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
 
-      .zoom-pct {
-        min-width: 46px;
-        text-align: center;
-        font: 600 0.76rem var(--font-mono);
-        color: var(--fg);
-      }
+        button {
+            font: 500 0.78rem var(--font-body);
+            color: var(--fg);
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 6px 11px;
+            cursor: pointer;
+            transition: border-color 0.15s,
+            background-color 0.15s;
+        }
 
-      .canvas-hint {
-        position: absolute;
-        left: 14px;
-        bottom: 14px;
-        z-index: 10;
-        padding: 5px 10px;
-        border-radius: 8px;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        font: 500 0.72rem var(--font-mono);
-        color: var(--muted);
-        pointer-events: none;
-        opacity: 0.9;
-      }
+        button:hover {
+            border-color: var(--bank-t);
+        }
 
-      /* Bottom 3-Column Telemetry & Inspector Deck */
-      .bottom-deck {
-        display: grid;
-        grid-template-columns: 1.15fr 1fr 1fr;
-        gap: 14px;
-        align-items: stretch;
-      }
+        button.active {
+            background: var(--bank-t);
+            border-color: var(--bank-t);
+            color: #fff;
+        }
 
-      @media (max-width: 1120px) {
+        button:focus-visible {
+            outline: 2px solid var(--bank-t);
+            outline-offset: 2px;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 18px;
+            margin: 0;
+            padding: 0 2px;
+            list-style: none;
+            font-size: 0.76rem;
+            color: var(--muted);
+        }
+
+        .legend li {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .swatch {
+            width: 16px;
+            height: 4px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        /* Interactive Pan & Zoom Canvas Viewport */
+        .canvas-shell {
+            position: relative;
+            width: 100%;
+            height: clamp(500px, 68vh, 800px);
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background-color: var(--canvas-bg);
+            background-image: radial-gradient(var(--canvas-dot) 1.15px, transparent 1.15px);
+            background-size: 22px 22px;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            box-shadow: 0 10px 28px rgba(8, 16, 28, 0.08);
+        }
+
+        .canvas-shell.dragging {
+            cursor: grabbing;
+        }
+
+        .canvas-stage {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #flow {
+            display: block;
+            width: 100%;
+            height: 100%;
+            text-rendering: geometricPrecision;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .zoom-hud {
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 10px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+        }
+
+        .zoom-hud button {
+            padding: 4px 9px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+        }
+
+        .zoom-pct {
+            min-width: 46px;
+            text-align: center;
+            font: 600 0.76rem var(--font-mono);
+            color: var(--fg);
+        }
+
+        .canvas-hint {
+            position: absolute;
+            left: 14px;
+            bottom: 14px;
+            z-index: 10;
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            font: 500 0.72rem var(--font-mono);
+            color: var(--muted);
+            pointer-events: none;
+            opacity: 0.9;
+        }
+
+        /* Bottom 3-Column Telemetry & Inspector Deck */
         .bottom-deck {
-          grid-template-columns: 1fr;
+            display: grid;
+            grid-template-columns: 1.15fr 1fr 1fr;
+            gap: 14px;
+            align-items: stretch;
         }
-      }
 
-      .panel {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        padding: 15px 16px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-      }
+        @media (max-width: 1120px) {
+            .bottom-deck {
+                grid-template-columns: 1fr;
+            }
+        }
 
-      .panel h2 {
-        font-family: var(--font-display);
-        font-size: 0.98rem;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 15px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-      .kv {
-        display: grid;
-        grid-template-columns: 94px 1fr;
-        gap: 6px 10px;
-        font-size: 0.8rem;
-        margin: 0;
-      }
+        .panel h2 {
+            font-family: var(--font-display);
+            font-size: 0.98rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
 
-      .kv dt {
-        color: var(--muted);
-        font-weight: 500;
-      }
+        .kv {
+            display: grid;
+            grid-template-columns: 94px 1fr;
+            gap: 6px 10px;
+            font-size: 0.8rem;
+            margin: 0;
+        }
 
-      .kv dd {
-        margin: 0;
-        font-family: var(--font-mono);
-        font-size: 0.75rem;
-        word-break: break-word;
-      }
+        .kv dt {
+            color: var(--muted);
+            font-weight: 500;
+        }
 
-      .pill-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
+        .kv dd {
+            margin: 0;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            word-break: break-word;
+        }
 
-      .pill {
-        font: 500 0.72rem var(--font-mono);
-        padding: 3px 8px;
-        border-radius: 6px;
-        background: var(--surface-2);
-        border: 1px solid var(--line);
-      }
+        .pill-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
 
-      .feed {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        max-height: 235px;
-        overflow-y: auto;
-        font: 400 0.74rem var(--font-mono);
-      }
+        .pill {
+            font: 500 0.72rem var(--font-mono);
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: var(--surface-2);
+            border: 1px solid var(--line);
+        }
 
-      .feed-item {
-        padding: 6px 9px;
-        border-radius: 7px;
-        background: var(--surface-2);
-        border-left: 3px solid var(--bank-t);
-        line-height: 1.38;
-      }
+        .feed {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 235px;
+            overflow-y: auto;
+            font: 400 0.74rem var(--font-mono);
+        }
 
-      .feed-item.kafka { border-left-color: var(--kafka-t); }
-      .feed-item.sec { border-left-color: var(--sec-t); }
-      .feed-item.ai { border-left-color: var(--ai-t); }
-      .feed-item.rabbit { border-left-color: var(--rabbit-t); }
+        .feed-item {
+            padding: 6px 9px;
+            border-radius: 7px;
+            background: var(--surface-2);
+            border-left: 3px solid var(--bank-t);
+            line-height: 1.38;
+        }
 
-      .health-scroll {
-        max-height: 235px;
-        overflow-y: auto;
-      }
+        .feed-item.kafka {
+            border-left-color: var(--kafka-t);
+        }
 
-      .health-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.75rem;
-      }
+        .feed-item.sec {
+            border-left-color: var(--sec-t);
+        }
 
-      .health-table th,
-      .health-table td {
-        padding: 5px 6px;
-        border-bottom: 1px solid var(--line);
-        text-align: left;
-      }
+        .feed-item.ai {
+            border-left-color: var(--ai-t);
+        }
 
-      .health-table th {
-        color: var(--muted);
-        font-weight: 600;
-        position: sticky;
-        top: 0;
-        background: var(--surface);
-      }
+        .feed-item.rabbit {
+            border-left-color: var(--rabbit-t);
+        }
 
-      .status-dot {
-        display: inline-block;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        margin-right: 6px;
-        background: var(--muted);
-      }
-      .status-dot.up { background: #10b981; }
-      .status-dot.down { background: #ef4444; }
+        .health-scroll {
+            max-height: 235px;
+            overflow-y: auto;
+        }
 
-      /* SVG Group & Node Styling */
-      .box { stroke-width: 1.6; }
-      .gl {
-        font: 700 11.5px var(--font-display);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .node {
-        fill: var(--surface);
-        stroke-width: 1.5;
-        transition: filter 0.15s, stroke-width 0.15s;
-      }
-      .node-group { cursor: pointer; }
-      .node-group:hover .node,
-      .node-group.selected .node {
-        stroke-width: 2.6;
-        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2));
-      }
+        .health-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.75rem;
+        }
 
-      .bank .box { fill: var(--bank-f); stroke: var(--bank-s); }
-      .bank .gl { fill: var(--bank-t); }
-      .bank .node { stroke: var(--bank-s); }
+        .health-table th,
+        .health-table td {
+            padding: 5px 6px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+        }
 
-      .sec .box { fill: var(--sec-f); stroke: var(--sec-s); }
-      .sec .gl { fill: var(--sec-t); }
-      .sec .node { stroke: var(--sec-s); }
+        .health-table th {
+            color: var(--muted);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+        }
 
-      .ai .box { fill: var(--ai-f); stroke: var(--ai-s); }
-      .ai .gl { fill: var(--ai-t); }
-      .ai .node { stroke: var(--ai-s); }
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+            background: var(--muted);
+        }
 
-      .kafka .box { fill: var(--kafka-f); stroke: var(--kafka-s); }
-      .kafka .gl { fill: var(--kafka-t); }
-      .kafka .node { stroke: var(--kafka-s); }
+        .status-dot.up {
+            background: #10b981;
+        }
 
-      .rabbit .box { fill: var(--rabbit-f); stroke: var(--rabbit-s); }
-      .rabbit .gl { fill: var(--rabbit-t); }
-      .rabbit .node { stroke: var(--rabbit-s); }
+        .status-dot.down {
+            background: #ef4444;
+        }
 
-      .redis .box { fill: var(--redis-f); stroke: var(--redis-s); }
-      .redis .gl { fill: var(--redis-t); }
-      .redis .node { stroke: var(--redis-s); }
+        /* SVG Group & Node Styling */
+        .box {
+            stroke-width: 1.6;
+        }
 
-      .db .box { fill: var(--db-f); stroke: var(--db-s); }
-      .db .gl { fill: var(--db-t); }
-      .db .node { stroke: var(--db-s); }
+        .gl {
+            font: 700 11.5px var(--font-display);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
 
-      .plat .box { fill: var(--plat-f); stroke: var(--plat-s); }
-      .plat .gl { fill: var(--plat-t); }
-      .plat .node { stroke: var(--plat-s); }
+        .node {
+            fill: var(--surface);
+            stroke-width: 1.5;
+            transition: filter 0.15s, stroke-width 0.15s;
+        }
 
-      .nt {
-        font: 600 13px var(--font-body);
-        fill: var(--fg);
-        text-anchor: middle;
-        pointer-events: none;
-      }
-      .ns {
-        font: 500 10.6px var(--font-mono);
-        fill: var(--svg-sub);
-        text-anchor: middle;
-        pointer-events: none;
-      }
-      .el {
-        font: 600 11px var(--font-mono);
-        fill: var(--svg-edge);
-        paint-order: stroke;
-        stroke: var(--canvas-bg);
-        stroke-width: 3.5px;
-        stroke-linejoin: round;
-        pointer-events: none;
-      }
+        .node-group {
+            cursor: pointer;
+        }
 
-      /* Smooth optimized flow lines & GPU-friendly dash offset */
-      .flow {
-        fill: none;
-        stroke-width: 2.1;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        stroke-dasharray: 6 8;
-        animation: dash 1.2s linear infinite;
-        transition: opacity 0.2s;
-      }
-      .flow.dimmed {
-        opacity: 0.12;
-        animation-play-state: paused;
-      }
-      .flow.bank { stroke: var(--bank-t); }
-      .flow.sec { stroke: var(--sec-t); }
-      .flow.ai { stroke: var(--ai-t); }
-      .flow.kafka { stroke: var(--kafka-t); }
-      .flow.rabbit { stroke: var(--rabbit-t); }
-      .flow.redis { stroke: var(--redis-t); }
-      .flow.db { stroke: var(--db-t); }
-      .flow.plat { stroke: var(--plat-t); }
+        .node-group:hover .node,
+        .node-group.selected .node {
+            stroke-width: 2.6;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.2));
+        }
 
-      @keyframes dash {
-        to { stroke-dashoffset: -28; }
-      }
+        .bank .box {
+            fill: var(--bank-f);
+            stroke: var(--bank-s);
+        }
 
-      /* Clean colored particle dots with subtle dark/canvas border instead of harsh white */
-      .dot {
-        stroke: var(--canvas-bg);
-        stroke-width: 1.5;
-        pointer-events: none;
-      }
-      .dot.bank { fill: var(--bank-t); }
-      .dot.sec { fill: var(--sec-t); }
-      .dot.ai { fill: var(--ai-t); }
-      .dot.kafka { fill: var(--kafka-t); }
-      .dot.rabbit { fill: var(--rabbit-t); }
-      .dot.redis { fill: var(--redis-t); }
-      .dot.db { fill: var(--db-t); }
-      .dot.plat { fill: var(--plat-t); }
+        .bank .gl {
+            fill: var(--bank-t);
+        }
 
-      .mk-bank { fill: var(--bank-t); }
-      .mk-sec { fill: var(--sec-t); }
-      .mk-ai { fill: var(--ai-t); }
-      .mk-kafka { fill: var(--kafka-t); }
-      .mk-rabbit { fill: var(--rabbit-t); }
-      .mk-redis { fill: var(--redis-t); }
-      .mk-db { fill: var(--db-t); }
-      .mk-plat { fill: var(--plat-t); }
+        .bank .node {
+            stroke: var(--bank-s);
+        }
 
-      .paused .flow { animation-play-state: paused; }
-      .still .dot { display: none; }
+        .sec .box {
+            fill: var(--sec-f);
+            stroke: var(--sec-s);
+        }
 
-      @media (prefers-reduced-motion: reduce) {
-        .flow { animation: none; }
-      }
+        .sec .gl {
+            fill: var(--sec-t);
+        }
+
+        .sec .node {
+            stroke: var(--sec-s);
+        }
+
+        .ai .box {
+            fill: var(--ai-f);
+            stroke: var(--ai-s);
+        }
+
+        .ai .gl {
+            fill: var(--ai-t);
+        }
+
+        .ai .node {
+            stroke: var(--ai-s);
+        }
+
+        .kafka .box {
+            fill: var(--kafka-f);
+            stroke: var(--kafka-s);
+        }
+
+        .kafka .gl {
+            fill: var(--kafka-t);
+        }
+
+        .kafka .node {
+            stroke: var(--kafka-s);
+        }
+
+        .rabbit .box {
+            fill: var(--rabbit-f);
+            stroke: var(--rabbit-s);
+        }
+
+        .rabbit .gl {
+            fill: var(--rabbit-t);
+        }
+
+        .rabbit .node {
+            stroke: var(--rabbit-s);
+        }
+
+        .redis .box {
+            fill: var(--redis-f);
+            stroke: var(--redis-s);
+        }
+
+        .redis .gl {
+            fill: var(--redis-t);
+        }
+
+        .redis .node {
+            stroke: var(--redis-s);
+        }
+
+        .db .box {
+            fill: var(--db-f);
+            stroke: var(--db-s);
+        }
+
+        .db .gl {
+            fill: var(--db-t);
+        }
+
+        .db .node {
+            stroke: var(--db-s);
+        }
+
+        .plat .box {
+            fill: var(--plat-f);
+            stroke: var(--plat-s);
+        }
+
+        .plat .gl {
+            fill: var(--plat-t);
+        }
+
+        .plat .node {
+            stroke: var(--plat-s);
+        }
+
+        .nt {
+            font: 600 13px var(--font-body);
+            fill: var(--fg);
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .ns {
+            font: 500 10.6px var(--font-mono);
+            fill: var(--svg-sub);
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .el {
+            font: 600 11px var(--font-mono);
+            fill: var(--svg-edge);
+            paint-order: stroke;
+            stroke: var(--canvas-bg);
+            stroke-width: 3.5px;
+            stroke-linejoin: round;
+            pointer-events: none;
+        }
+
+        /* Smooth optimized flow lines & GPU-friendly dash offset */
+        .flow {
+            fill: none;
+            stroke-width: 2.1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 6 8;
+            animation: dash 1.2s linear infinite;
+            transition: opacity 0.2s;
+        }
+
+        .flow.dimmed {
+            opacity: 0.12;
+            animation-play-state: paused;
+        }
+
+        .flow.bank {
+            stroke: var(--bank-t);
+        }
+
+        .flow.sec {
+            stroke: var(--sec-t);
+        }
+
+        .flow.ai {
+            stroke: var(--ai-t);
+        }
+
+        .flow.kafka {
+            stroke: var(--kafka-t);
+        }
+
+        .flow.rabbit {
+            stroke: var(--rabbit-t);
+        }
+
+        .flow.redis {
+            stroke: var(--redis-t);
+        }
+
+        .flow.db {
+            stroke: var(--db-t);
+        }
+
+        .flow.plat {
+            stroke: var(--plat-t);
+        }
+
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -28;
+            }
+        }
+
+        /* Clean colored particle dots with subtle dark/canvas border instead of harsh white */
+        .dot {
+            stroke: var(--canvas-bg);
+            stroke-width: 1.5;
+            pointer-events: none;
+        }
+
+        .dot.bank {
+            fill: var(--bank-t);
+        }
+
+        .dot.sec {
+            fill: var(--sec-t);
+        }
+
+        .dot.ai {
+            fill: var(--ai-t);
+        }
+
+        .dot.kafka {
+            fill: var(--kafka-t);
+        }
+
+        .dot.rabbit {
+            fill: var(--rabbit-t);
+        }
+
+        .dot.redis {
+            fill: var(--redis-t);
+        }
+
+        .dot.db {
+            fill: var(--db-t);
+        }
+
+        .dot.plat {
+            fill: var(--plat-t);
+        }
+
+        .mk-bank {
+            fill: var(--bank-t);
+        }
+
+        .mk-sec {
+            fill: var(--sec-t);
+        }
+
+        .mk-ai {
+            fill: var(--ai-t);
+        }
+
+        .mk-kafka {
+            fill: var(--kafka-t);
+        }
+
+        .mk-rabbit {
+            fill: var(--rabbit-t);
+        }
+
+        .mk-redis {
+            fill: var(--redis-t);
+        }
+
+        .mk-db {
+            fill: var(--db-t);
+        }
+
+        .mk-plat {
+            fill: var(--plat-t);
+        }
+
+        .paused .flow {
+            animation-play-state: paused;
+        }
+
+        .still .dot {
+            display: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .flow {
+                animation: none;
+            }
+        }
     </style>
-  </head>
-  <body>
-    <div class="wrap">
-      <header>
+</head>
+<body>
+<div class="wrap">
+    <header>
         <div>
-          <h1>Fraud-Safe Digital Banking System — Architecture &amp; Live Flow</h1>
-          <p class="sub">
-            Spring Boot 4.2 &bull; Java 25 Virtual Threads &bull; Single RSA Keypair
-            &amp; Single User JWT Propagation &bull; Header Versioning (<code>X-API-Version: v1</code>)
-          </p>
+            <h1>Fraud-Safe Digital Banking System — Architecture &amp; Live Flow</h1>
         </div>
-        <div class="badges">
-          <span class="badge"><strong>11</strong> Java Services</span>
-          <span class="badge"><strong>5</strong> Infra Engines</span>
-          <span class="badge"><strong>1</strong> RSA-2048 Keypair</span>
-          <span class="badge"><strong>1</strong> JWT Per Session</span>
-        </div>
-      </header>
+    </header>
 
-      <div class="controls">
-        <div class="filters" role="group" aria-label="Filter architectural flows">
-          <button type="button" class="filter-btn active" data-flow="all">
-            All Flows
-          </button>
-          <button type="button" class="filter-btn" data-flow="auth">
-            Auth &amp; Single-JWT
-          </button>
-          <button type="button" class="filter-btn" data-flow="saga">
-            Tx Saga &amp; Fraud
-          </button>
-          <button type="button" class="filter-btn" data-flow="grpc">
-            Account &amp; gRPC
-          </button>
-          <button type="button" class="filter-btn" data-flow="pay">
-            Payments &amp; Notify
-          </button>
-          <button type="button" class="filter-btn" data-flow="ai">
-            AI Help-Desk &amp; MCP
-          </button>
+    <div class="controls">
+        <div aria-label="Filter architectural flows" class="filters" role="group">
+            <button class="filter-btn active" data-flow="all" type="button">
+                All Flows
+            </button>
+            <button class="filter-btn" data-flow="auth" type="button">
+                Auth &amp; Single-JWT
+            </button>
+            <button class="filter-btn" data-flow="saga" type="button">
+                Tx Saga &amp; Fraud
+            </button>
+            <button class="filter-btn" data-flow="grpc" type="button">
+                Account &amp; gRPC
+            </button>
+            <button class="filter-btn" data-flow="pay" type="button">
+                Payments &amp; Notify
+            </button>
+            <button class="filter-btn" data-flow="ai" type="button">
+                AI Help-Desk &amp; MCP
+            </button>
         </div>
         <div class="actions">
-          <button id="toggle" type="button" aria-pressed="false">
-            Pause Flow
-          </button>
-          <button id="probe-btn" type="button">Probe Local Health</button>
-          <button id="theme-btn" type="button">Theme: Auto</button>
+            <button aria-pressed="false" id="toggle" type="button">
+                Pause Flow
+            </button>
+            <button id="probe-btn" type="button">Probe Local Health</button>
+            <button id="theme-btn" type="button">Theme: Auto</button>
         </div>
-      </div>
+    </div>
 
-      <ul class="legend">
+    <ul class="legend">
         <li>
-          <span class="swatch" style="background: var(--bank-t)"></span>REST /
-          Sync HTTP (<code>RestClient</code>)
+            <span class="swatch" style="background: var(--bank-t)"></span>REST /
+            Sync HTTP (<code>RestClient</code>)
         </li>
         <li>
-          <span class="swatch" style="background: var(--sec-t)"></span>Security
-          / Single RS256 JWT / gRPC
+            <span class="swatch" style="background: var(--sec-t)"></span>Security
+            / Single RS256 JWT / gRPC
         </li>
         <li>
-          <span class="swatch" style="background: var(--kafka-t)"></span>Kafka
-          Event Stream &amp; Saga
+            <span class="swatch" style="background: var(--kafka-t)"></span>Kafka
+            Event Stream &amp; Saga
         </li>
         <li>
-          <span class="swatch" style="background: var(--rabbit-t)"></span>RabbitMQ
-          Notifications
+            <span class="swatch" style="background: var(--rabbit-t)"></span>RabbitMQ
+            Notifications
         </li>
         <li>
-          <span class="swatch" style="background: var(--ai-t)"></span>AI SSE /
-          MCP Streamable HTTP
+            <span class="swatch" style="background: var(--ai-t)"></span>AI SSE /
+            MCP Streamable HTTP
         </li>
         <li>
-          <span class="swatch" style="background: var(--redis-t)"></span>Redis
-          Lua / Rate Limit / Blacklist
+            <span class="swatch" style="background: var(--redis-t)"></span>Redis
+            Lua / Rate Limit / Blacklist
         </li>
         <li>
-          <span class="swatch" style="background: var(--db-t)"></span>PostgreSQL
-          Isolated DBs
+            <span class="swatch" style="background: var(--db-t)"></span>PostgreSQL
+            Isolated DBs
         </li>
         <li>
-          <span class="swatch" style="background: var(--plat-t)"></span>Eureka
-          / Config Discovery
+            <span class="swatch" style="background: var(--plat-t)"></span>Eureka
+            / Config Discovery
         </li>
-      </ul>
+    </ul>
 
-      <!-- Full-Width Interactive Pan & Zoom Canvas -->
-      <div class="canvas-shell" id="canvas-shell" aria-label="Interactive architecture canvas">
+    <!-- Full-Width Interactive Pan & Zoom Canvas -->
+    <div aria-label="Interactive architecture canvas" class="canvas-shell" id="canvas-shell">
         <div class="canvas-stage" id="canvas-stage">
-          <svg
-            id="flow"
-            viewBox="0 0 1840 1040"
-            preserveAspectRatio="xMidYMid meet"
-            role="img"
-            aria-label="Complete Fraud-Safe Digital Banking System architecture diagram"
-          >
-            <defs>
-              <marker id="a-bank" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-bank" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-sec" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-sec" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-ai" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-kafka" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-kafka" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-rabbit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-rabbit" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-redis" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-redis" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-db" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-db" d="M1 1 L9 5 L1 9 Z" /></marker>
-              <marker id="a-plat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk-plat" d="M1 1 L9 5 L1 9 Z" /></marker>
-            </defs>
+            <svg
+                    aria-label="Complete Fraud-Safe Digital Banking System architecture diagram"
+                    id="flow"
+                    preserveAspectRatio="xMidYMid meet"
+                    role="img"
+                    viewBox="0 0 1840 1040"
+            >
+                <defs>
+                    <marker id="a-bank" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-bank" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-sec" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-sec" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-ai" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-ai" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-kafka" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-kafka" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-rabbit" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-rabbit" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-redis" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-redis" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-db" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-db" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                    <marker id="a-plat" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5"
+                            viewBox="0 0 10 10">
+                        <path class="mk-plat" d="M1 1 L9 5 L1 9 Z"/>
+                    </marker>
+                </defs>
 
-            <!-- ============================================================
-                 COLUMN 1: CLIENTS & KEY-PILOT (x: 30..230)
-            ============================================================ -->
-            <g class="bank">
-              <rect class="box" x="30" y="50" width="200" height="290" rx="14" />
-              <text class="gl" x="46" y="76">Clients &amp; Ingress</text>
+                <!-- ============================================================
+                     COLUMN 1: CLIENTS & KEY-PILOT (x: 30..230)
+                ============================================================ -->
+                <g class="bank">
+                    <rect class="box" height="290" rx="14" width="200" x="30" y="50"/>
+                    <text class="gl" x="46" y="76">Clients &amp; Ingress</text>
 
-              <g class="node-group" data-node="clients">
-                <rect class="node" x="48" y="96" width="164" height="62" rx="10" />
-                <text class="nt" x="130" y="121">Web / Mobile / SDK</text>
-                <text class="ns" x="130" y="140">X-API-Version: v1</text>
-              </g>
+                    <g class="node-group" data-node="clients">
+                        <rect class="node" height="62" rx="10" width="164" x="48" y="96"/>
+                        <text class="nt" x="130" y="121">Web / Mobile / SDK</text>
+                        <text class="ns" x="130" y="140">X-API-Version: v1</text>
+                    </g>
 
-              <g class="node-group" data-node="sse-client">
-                <rect class="node" x="48" y="178" width="164" height="62" rx="10" />
-                <text class="nt" x="130" y="203">AI Chat SSE Client</text>
-                <text class="ns" x="130" y="222">Bearer JWT + Stream</text>
-              </g>
+                    <g class="node-group" data-node="sse-client">
+                        <rect class="node" height="62" rx="10" width="164" x="48" y="178"/>
+                        <text class="nt" x="130" y="203">AI Chat SSE Client</text>
+                        <text class="ns" x="130" y="222">Bearer JWT + Stream</text>
+                    </g>
 
-              <g class="node-group" data-node="key-pilot">
-                <rect class="node" x="48" y="260" width="164" height="58" rx="10" />
-                <text class="nt" x="130" y="284">key-pilot (OpenSSL)</text>
-                <text class="ns" x="130" y="302">Single RSA-2048 Pair</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="key-pilot">
+                        <rect class="node" height="58" rx="10" width="164" x="48" y="260"/>
+                        <text class="nt" x="130" y="284">key-pilot (OpenSSL)</text>
+                        <text class="ns" x="130" y="302">Single RSA-2048 Pair</text>
+                    </g>
+                </g>
 
-            <!-- ============================================================
-                 COLUMN 2: EDGE SECURITY & PLATFORM DISCOVERY (x: 340..580)
-            ============================================================ -->
-            <g class="sec">
-              <rect class="box" x="340" y="50" width="240" height="330" rx="14" />
-              <text class="gl" x="356" y="76">Edge Security (:8080)</text>
+                <!-- ============================================================
+                     COLUMN 2: EDGE SECURITY & PLATFORM DISCOVERY (x: 340..580)
+                ============================================================ -->
+                <g class="sec">
+                    <rect class="box" height="330" rx="14" width="240" x="340" y="50"/>
+                    <text class="gl" x="356" y="76">Edge Security (:8080)</text>
 
-              <g class="node-group" data-node="api-gateway">
-                <rect class="node" x="360" y="96" width="200" height="86" rx="10" />
-                <text class="nt" x="460" y="120">API Gateway (WebMvc)</text>
-                <text class="ns" x="460" y="138">lb:// Dynamic Routes</text>
-                <text class="ns" x="460" y="154">Resilience4j CB + Strip</text>
-                <text class="ns" x="460" y="169">X-Internal-Secret stripped</text>
-              </g>
+                    <g class="node-group" data-node="api-gateway">
+                        <rect class="node" height="86" rx="10" width="200" x="360" y="96"/>
+                        <text class="nt" x="460" y="120">API Gateway (WebMvc)</text>
+                        <text class="ns" x="460" y="138">lb:// Dynamic Routes</text>
+                        <text class="ns" x="460" y="154">Resilience4j CB + Strip</text>
+                        <text class="ns" x="460" y="169">X-Internal-Secret stripped</text>
+                    </g>
 
-              <g class="node-group" data-node="gateway-filters">
-                <rect class="node" x="360" y="200" width="200" height="72" rx="10" />
-                <text class="nt" x="460" y="224">Edge Filter Chain</text>
-                <text class="ns" x="460" y="242">TokenRevocation (Redis)</text>
-                <text class="ns" x="460" y="258">RateLimiter + Correlation</text>
-              </g>
+                    <g class="node-group" data-node="gateway-filters">
+                        <rect class="node" height="72" rx="10" width="200" x="360" y="200"/>
+                        <text class="nt" x="460" y="224">Edge Filter Chain</text>
+                        <text class="ns" x="460" y="242">TokenRevocation (Redis)</text>
+                        <text class="ns" x="460" y="258">RateLimiter + Correlation</text>
+                    </g>
 
-              <g class="node-group" data-node="public-key">
-                <rect class="node" x="360" y="290" width="200" height="68" rx="10" />
-                <text class="nt" x="460" y="317">Shared public_key.pem</text>
-                <text class="ns" x="460" y="336">RS256 Verify Everywhere</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="public-key">
+                        <rect class="node" height="68" rx="10" width="200" x="360" y="290"/>
+                        <text class="nt" x="460" y="317">Shared public_key.pem</text>
+                        <text class="ns" x="460" y="336">RS256 Verify Everywhere</text>
+                    </g>
+                </g>
 
-            <g class="plat">
-              <rect class="box" x="340" y="416" width="240" height="200" rx="14" />
-              <text class="gl" x="356" y="442">Platform Discovery</text>
+                <g class="plat">
+                    <rect class="box" height="200" rx="14" width="240" x="340" y="416"/>
+                    <text class="gl" x="356" y="442">Platform Discovery</text>
 
-              <g class="node-group" data-node="service-registry">
-                <rect class="node" x="360" y="464" width="200" height="60" rx="10" />
-                <text class="nt" x="460" y="490">Eureka Registry</text>
-                <text class="ns" x="460" y="508">:8761 • All 10 Services</text>
-              </g>
+                    <g class="node-group" data-node="service-registry">
+                        <rect class="node" height="60" rx="10" width="200" x="360" y="464"/>
+                        <text class="nt" x="460" y="490">Eureka Registry</text>
+                        <text class="ns" x="460" y="508">:8761 • All 10 Services</text>
+                    </g>
 
-              <g class="node-group" data-node="config-server">
-                <rect class="node" x="360" y="538" width="200" height="60" rx="10" />
-                <text class="nt" x="460" y="564">Config Server</text>
-                <text class="ns" x="460" y="582">:8888 • Git Config Repo</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="config-server">
+                        <rect class="node" height="60" rx="10" width="200" x="360" y="538"/>
+                        <text class="nt" x="460" y="564">Config Server</text>
+                        <text class="ns" x="460" y="582">:8888 • Git Config Repo</text>
+                    </g>
+                </g>
 
-            <!-- ============================================================
-                 COLUMN 3: CORE MICROSERVICES (x: 720..1000)
-            ============================================================ -->
-            <g class="bank">
-              <rect class="box" x="720" y="50" width="280" height="712" rx="14" />
-              <text class="gl" x="736" y="76">Core Microservices (Sync)</text>
+                <!-- ============================================================
+                     COLUMN 3: CORE MICROSERVICES (x: 720..1000)
+                ============================================================ -->
+                <g class="bank">
+                    <rect class="box" height="712" rx="14" width="280" x="720" y="50"/>
+                    <text class="gl" x="736" y="76">Core Microservices (Sync)</text>
 
-              <g class="node-group" data-node="user-service">
-                <rect class="node" x="740" y="96" width="240" height="84" rx="10" />
-                <text class="nt" x="860" y="120">User &amp; Auth Service</text>
-                <text class="ns" x="860" y="138">:8081 • /api/auth/**</text>
-                <text class="ns" x="860" y="154">ONLY private_key.pem</text>
-                <text class="ns" x="860" y="169">Issues Single User JWT</text>
-              </g>
+                    <g class="node-group" data-node="user-service">
+                        <rect class="node" height="84" rx="10" width="240" x="740" y="96"/>
+                        <text class="nt" x="860" y="120">User &amp; Auth Service</text>
+                        <text class="ns" x="860" y="138">:8081 • /api/auth/**</text>
+                        <text class="ns" x="860" y="154">ONLY private_key.pem</text>
+                        <text class="ns" x="860" y="169">Issues Single User JWT</text>
+                    </g>
 
-              <g class="node-group" data-node="account-service">
-                <rect class="node" x="740" y="216" width="240" height="84" rx="10" />
-                <text class="nt" x="860" y="240">Account Service</text>
-                <text class="ns" x="860" y="258">:8082 • /api/accounts/**</text>
-                <text class="ns" x="860" y="274">Ledgers + Optimistic Lock</text>
-                <text class="ns" x="860" y="289">Idempotent Debit/Credit</text>
-              </g>
+                    <g class="node-group" data-node="account-service">
+                        <rect class="node" height="84" rx="10" width="240" x="740" y="216"/>
+                        <text class="nt" x="860" y="240">Account Service</text>
+                        <text class="ns" x="860" y="258">:8082 • /api/accounts/**</text>
+                        <text class="ns" x="860" y="274">Ledgers + Optimistic Lock</text>
+                        <text class="ns" x="860" y="289">Idempotent Debit/Credit</text>
+                    </g>
 
-              <g class="node-group" data-node="transaction-service">
-                <rect class="node" x="740" y="344" width="240" height="88" rx="10" />
-                <text class="nt" x="860" y="369">Transaction Service</text>
-                <text class="ns" x="860" y="387">:8084 HTTP • :9090 gRPC</text>
-                <text class="ns" x="860" y="403">Saga Orchestrator</text>
-                <text class="ns" x="860" y="419">Fraud-First + Refund</text>
-              </g>
+                    <g class="node-group" data-node="transaction-service">
+                        <rect class="node" height="88" rx="10" width="240" x="740" y="344"/>
+                        <text class="nt" x="860" y="369">Transaction Service</text>
+                        <text class="ns" x="860" y="387">:8084 HTTP • :9090 gRPC</text>
+                        <text class="ns" x="860" y="403">Saga Orchestrator</text>
+                        <text class="ns" x="860" y="419">Fraud-First + Refund</text>
+                    </g>
 
-              <g class="node-group" data-node="payment-service">
-                <rect class="node" x="740" y="468" width="240" height="84" rx="10" />
-                <text class="nt" x="860" y="492">Payment Service</text>
-                <text class="ns" x="860" y="510">:8085 • /api/payments/**</text>
-                <text class="ns" x="860" y="526">Idempotent Checkout</text>
-                <text class="ns" x="860" y="541">Account Ownership Check</text>
-              </g>
+                    <g class="node-group" data-node="payment-service">
+                        <rect class="node" height="84" rx="10" width="240" x="740" y="468"/>
+                        <text class="nt" x="860" y="492">Payment Service</text>
+                        <text class="ns" x="860" y="510">:8085 • /api/payments/**</text>
+                        <text class="ns" x="860" y="526">Idempotent Checkout</text>
+                        <text class="ns" x="860" y="541">Account Ownership Check</text>
+                    </g>
 
-              <g class="node-group" data-node="help-desk">
-                <rect class="node" x="740" y="592" width="240" height="148" rx="10" />
-                <text class="nt" x="860" y="618">Help-Desk AI Agent</text>
-                <text class="ns" x="860" y="636">:8087 • /api/agent/chat</text>
-                <text class="ns" x="860" y="653">No Public Endpoints (JWT)</text>
-                <text class="ns" x="860" y="669">Strict Input/Out Guardrails</text>
-                <text class="ns" x="860" y="685">Per-User Session &amp; Cache</text>
-                <text class="ns" x="860" y="701">Unicast SSE + MCP Sync</text>
-                <text class="ns" x="860" y="717">Eureka Registered</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="help-desk">
+                        <rect class="node" height="148" rx="10" width="240" x="740" y="592"/>
+                        <text class="nt" x="860" y="618">Help-Desk AI Agent</text>
+                        <text class="ns" x="860" y="636">:8087 • /api/agent/chat</text>
+                        <text class="ns" x="860" y="653">No Public Endpoints (JWT)</text>
+                        <text class="ns" x="860" y="669">Strict Input/Out Guardrails</text>
+                        <text class="ns" x="860" y="685">Per-User Session &amp; Cache</text>
+                        <text class="ns" x="860" y="701">Unicast SSE + MCP Sync</text>
+                        <text class="ns" x="860" y="717">Eureka Registered</text>
+                    </g>
+                </g>
 
-            <!-- ============================================================
-                 COLUMN 4: ASYNC PROCESSORS & BANK-MCP (x: 1130..1390)
-            ============================================================ -->
-            <g class="ai">
-              <rect class="box" x="1130" y="50" width="260" height="475" rx="14" />
-              <text class="gl" x="1146" y="76">Async &amp; MCP Engines</text>
+                <!-- ============================================================
+                     COLUMN 4: ASYNC PROCESSORS & BANK-MCP (x: 1130..1390)
+                ============================================================ -->
+                <g class="ai">
+                    <rect class="box" height="475" rx="14" width="260" x="1130" y="50"/>
+                    <text class="gl" x="1146" y="76">Async &amp; MCP Engines</text>
 
-              <g class="node-group" data-node="fraud-detection">
-                <rect class="node" x="1150" y="96" width="220" height="96" rx="10" />
-                <text class="nt" x="1260" y="120">Fraud Detection Engine</text>
-                <text class="ns" x="1260" y="138">:8083 • Risk Scorer</text>
-                <text class="ns" x="1260" y="155">Redis Lua Velocity Check</text>
-                <text class="ns" x="1260" y="172">Virtual-Thread Alerts</text>
-              </g>
+                    <g class="node-group" data-node="fraud-detection">
+                        <rect class="node" height="96" rx="10" width="220" x="1150" y="96"/>
+                        <text class="nt" x="1260" y="120">Fraud Detection Engine</text>
+                        <text class="ns" x="1260" y="138">:8083 • Risk Scorer</text>
+                        <text class="ns" x="1260" y="155">Redis Lua Velocity Check</text>
+                        <text class="ns" x="1260" y="172">Virtual-Thread Alerts</text>
+                    </g>
 
-              <g class="node-group" data-node="notification-service">
-                <rect class="node" x="1150" y="220" width="220" height="96" rx="10" />
-                <text class="nt" x="1260" y="244">Notification Service</text>
-                <text class="ns" x="1260" y="262">:8086 • Email Dispatch</text>
-                <text class="ns" x="1260" y="279">Virtual-Thread Executor</text>
-                <text class="ns" x="1260" y="296">Kafka + RabbitMQ Consumers</text>
-              </g>
+                    <g class="node-group" data-node="notification-service">
+                        <rect class="node" height="96" rx="10" width="220" x="1150" y="220"/>
+                        <text class="nt" x="1260" y="244">Notification Service</text>
+                        <text class="ns" x="1260" y="262">:8086 • Email Dispatch</text>
+                        <text class="ns" x="1260" y="279">Virtual-Thread Executor</text>
+                        <text class="ns" x="1260" y="296">Kafka + RabbitMQ Consumers</text>
+                    </g>
 
-              <g class="node-group" data-node="bank-mcp">
-                <rect class="node" x="1150" y="344" width="220" height="156" rx="10" />
-                <text class="nt" x="1260" y="370">Bank-MCP Server</text>
-                <text class="ns" x="1260" y="388">:9999 • /mcp Streamable</text>
-                <text class="ns" x="1260" y="405">Read-Only Banking Tools</text>
-                <text class="ns" x="1260" y="422">McpServiceAuthFilter</text>
-                <text class="ns" x="1260" y="439">Verifies Single User JWT</text>
-                <text class="ns" x="1260" y="456">Forwards JWT -&gt; IDOR Safe</text>
-                <text class="ns" x="1260" y="473">Apache Pool RestClient</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="bank-mcp">
+                        <rect class="node" height="156" rx="10" width="220" x="1150" y="344"/>
+                        <text class="nt" x="1260" y="370">Bank-MCP Server</text>
+                        <text class="ns" x="1260" y="388">:9999 • /mcp Streamable</text>
+                        <text class="ns" x="1260" y="405">Read-Only Banking Tools</text>
+                        <text class="ns" x="1260" y="422">McpServiceAuthFilter</text>
+                        <text class="ns" x="1260" y="439">Verifies Single User JWT</text>
+                        <text class="ns" x="1260" y="456">Forwards JWT -&gt; IDOR Safe</text>
+                        <text class="ns" x="1260" y="473">Apache Pool RestClient</text>
+                    </g>
+                </g>
 
-            <!-- ============================================================
-                 COLUMN 5: MESSAGING & REDIS INFRASTRUCTURE (x: 1500..1810)
-            ============================================================ -->
-            <g class="kafka">
-              <rect class="box" x="1500" y="50" width="310" height="225" rx="14" />
-              <text class="gl" x="1516" y="76">Apache Kafka (:9092 / :29092)</text>
+                <!-- ============================================================
+                     COLUMN 5: MESSAGING & REDIS INFRASTRUCTURE (x: 1500..1810)
+                ============================================================ -->
+                <g class="kafka">
+                    <rect class="box" height="225" rx="14" width="310" x="1500" y="50"/>
+                    <text class="gl" x="1516" y="76">Apache Kafka (:9092 / :29092)</text>
 
-              <g class="node-group" data-node="kafka">
-                <rect class="node" x="1520" y="96" width="270" height="74" rx="10" />
-                <text class="nt" x="1655" y="120">KRaft Event Broker</text>
-                <text class="ns" x="1655" y="138">payment-initiated • fraud-ack</text>
-                <text class="ns" x="1655" y="155">fraud-alerts • Partitioned</text>
-              </g>
+                    <g class="node-group" data-node="kafka">
+                        <rect class="node" height="74" rx="10" width="270" x="1520" y="96"/>
+                        <text class="nt" x="1655" y="120">KRaft Event Broker</text>
+                        <text class="ns" x="1655" y="138">payment-initiated • fraud-ack</text>
+                        <text class="ns" x="1655" y="155">fraud-alerts • Partitioned</text>
+                    </g>
 
-              <g class="node-group" data-node="kafka-ui">
-                <rect class="node" x="1520" y="184" width="270" height="72" rx="10" />
-                <text class="nt" x="1655" y="209">Kafka UI (:8090)</text>
-                <text class="ns" x="1655" y="227">Topic &amp; Consumer Lag View</text>
-                <text class="ns" x="1655" y="243">Zero Port Clash w/ Gateway</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="kafka-ui">
+                        <rect class="node" height="72" rx="10" width="270" x="1520" y="184"/>
+                        <text class="nt" x="1655" y="209">Kafka UI (:8090)</text>
+                        <text class="ns" x="1655" y="227">Topic &amp; Consumer Lag View</text>
+                        <text class="ns" x="1655" y="243">Zero Port Clash w/ Gateway</text>
+                    </g>
+                </g>
 
-            <g class="rabbit">
-              <rect class="box" x="1500" y="295" width="310" height="140" rx="14" />
-              <text class="gl" x="1516" y="321">RabbitMQ (:5672 / :15672)</text>
+                <g class="rabbit">
+                    <rect class="box" height="140" rx="14" width="310" x="1500" y="295"/>
+                    <text class="gl" x="1516" y="321">RabbitMQ (:5672 / :15672)</text>
 
-              <g class="node-group" data-node="rabbitmq">
-                <rect class="node" x="1520" y="340" width="270" height="74" rx="10" />
-                <text class="nt" x="1655" y="365">AMQP Event Exchange</text>
-                <text class="ns" x="1655" y="383">user.events • payment.events</text>
-                <text class="ns" x="1655" y="400">Async Email &amp; Receipt Delivery</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="rabbitmq">
+                        <rect class="node" height="74" rx="10" width="270" x="1520" y="340"/>
+                        <text class="nt" x="1655" y="365">AMQP Event Exchange</text>
+                        <text class="ns" x="1655" y="383">user.events • payment.events</text>
+                        <text class="ns" x="1655" y="400">Async Email &amp; Receipt Delivery</text>
+                    </g>
+                </g>
 
-            <g class="redis">
-              <rect class="box" x="1500" y="455" width="310" height="170" rx="14" />
-              <text class="gl" x="1516" y="481">Redis 8 (:6379)</text>
+                <g class="redis">
+                    <rect class="box" height="170" rx="14" width="310" x="1500" y="455"/>
+                    <text class="gl" x="1516" y="481">Redis 8 (:6379)</text>
 
-              <g class="node-group" data-node="redis">
-                <rect class="node" x="1520" y="502" width="270" height="102" rx="10" />
-                <text class="nt" x="1655" y="527">Distributed State &amp; Cache</text>
-                <text class="ns" x="1655" y="545">auth:revoked:jwt:* (Gateway)</text>
-                <text class="ns" x="1655" y="562">Token-Bucket Rate Limiting</text>
-                <text class="ns" x="1655" y="579">fraud_velocity_check.lua</text>
-              </g>
-            </g>
+                    <g class="node-group" data-node="redis">
+                        <rect class="node" height="102" rx="10" width="270" x="1520" y="502"/>
+                        <text class="nt" x="1655" y="527">Distributed State &amp; Cache</text>
+                        <text class="ns" x="1655" y="545">auth:revoked:jwt:* (Gateway)</text>
+                        <text class="ns" x="1655" y="562">Token-Bucket Rate Limiting</text>
+                        <text class="ns" x="1655" y="579">fraud_velocity_check.lua</text>
+                    </g>
+                </g>
 
-            <!-- ============================================================
-                 BOTTOM ROW: POSTGRESQL 18 ISOLATED DATABASES (y: 805..1015)
-            ============================================================ -->
-            <g class="db">
-              <rect class="box" x="720" y="805" width="1090" height="210" rx="14" />
-              <text class="gl" x="736" y="831">PostgreSQL 18 (:5434 -&gt; 5432) — Isolated Service Databases + Flyway</text>
+                <!-- ============================================================
+                     BOTTOM ROW: POSTGRESQL 18 ISOLATED DATABASES (y: 805..1015)
+                ============================================================ -->
+                <g class="db">
+                    <rect class="box" height="210" rx="14" width="1090" x="720" y="805"/>
+                    <text class="gl" x="736" y="831">PostgreSQL 18 (:5434 -&gt; 5432) — Isolated Service Databases +
+                        Flyway
+                    </text>
 
-              <g class="node-group" data-node="postgres">
-                <rect class="node" x="740" y="852" width="194" height="142" rx="10" />
-                <text class="nt" x="837" y="880">user_db</text>
-                <text class="ns" x="837" y="902">users, roles</text>
-                <text class="ns" x="837" y="920">auth credentials</text>
-                <text class="ns" x="837" y="946">Owned by</text>
-                <text class="ns" x="837" y="964">user-service</text>
+                    <g class="node-group" data-node="postgres">
+                        <rect class="node" height="142" rx="10" width="194" x="740" y="852"/>
+                        <text class="nt" x="837" y="880">user_db</text>
+                        <text class="ns" x="837" y="902">users, roles</text>
+                        <text class="ns" x="837" y="920">auth credentials</text>
+                        <text class="ns" x="837" y="946">Owned by</text>
+                        <text class="ns" x="837" y="964">user-service</text>
 
-                <rect class="node" x="954" y="852" width="194" height="142" rx="10" />
-                <text class="nt" x="1051" y="880">account_db</text>
-                <text class="ns" x="1051" y="902">accounts, balances</text>
-                <text class="ns" x="1051" y="920">processed_txns</text>
-                <text class="ns" x="1051" y="946">Owned by</text>
-                <text class="ns" x="1051" y="964">account-service</text>
+                        <rect class="node" height="142" rx="10" width="194" x="954" y="852"/>
+                        <text class="nt" x="1051" y="880">account_db</text>
+                        <text class="ns" x="1051" y="902">accounts, balances</text>
+                        <text class="ns" x="1051" y="920">processed_txns</text>
+                        <text class="ns" x="1051" y="946">Owned by</text>
+                        <text class="ns" x="1051" y="964">account-service</text>
 
-                <rect class="node" x="1168" y="852" width="194" height="142" rx="10" />
-                <text class="nt" x="1265" y="880">transaction_db</text>
-                <text class="ns" x="1265" y="902">transactions</text>
-                <text class="ns" x="1265" y="920">sagas state</text>
-                <text class="ns" x="1265" y="946">Owned by</text>
-                <text class="ns" x="1265" y="964">transaction-service</text>
+                        <rect class="node" height="142" rx="10" width="194" x="1168" y="852"/>
+                        <text class="nt" x="1265" y="880">transaction_db</text>
+                        <text class="ns" x="1265" y="902">transactions</text>
+                        <text class="ns" x="1265" y="920">sagas state</text>
+                        <text class="ns" x="1265" y="946">Owned by</text>
+                        <text class="ns" x="1265" y="964">transaction-service</text>
 
-                <rect class="node" x="1382" y="852" width="194" height="142" rx="10" />
-                <text class="nt" x="1479" y="880">payment_db</text>
-                <text class="ns" x="1479" y="902">payment_orders</text>
-                <text class="ns" x="1479" y="920">idempotency_keys</text>
-                <text class="ns" x="1479" y="946">Owned by</text>
-                <text class="ns" x="1479" y="964">payment-service</text>
+                        <rect class="node" height="142" rx="10" width="194" x="1382" y="852"/>
+                        <text class="nt" x="1479" y="880">payment_db</text>
+                        <text class="ns" x="1479" y="902">payment_orders</text>
+                        <text class="ns" x="1479" y="920">idempotency_keys</text>
+                        <text class="ns" x="1479" y="946">Owned by</text>
+                        <text class="ns" x="1479" y="964">payment-service</text>
 
-                <rect class="node" x="1596" y="852" width="194" height="142" rx="10" />
-                <text class="nt" x="1693" y="880">notification_db</text>
-                <text class="ns" x="1693" y="902">audit log</text>
-                <text class="ns" x="1693" y="920">email delivery</text>
-                <text class="ns" x="1693" y="946">Owned by</text>
-                <text class="ns" x="1693" y="964">notification-service</text>
-              </g>
-            </g>
+                        <rect class="node" height="142" rx="10" width="194" x="1596" y="852"/>
+                        <text class="nt" x="1693" y="880">notification_db</text>
+                        <text class="ns" x="1693" y="902">audit log</text>
+                        <text class="ns" x="1693" y="920">email delivery</text>
+                        <text class="ns" x="1693" y="946">Owned by</text>
+                        <text class="ns" x="1693" y="964">notification-service</text>
+                    </g>
+                </g>
 
-            <!-- ============================================================
-                 ROUTED FLOWS IN DEDICATED CORRIDORS (Zero Overlap)
-            ============================================================ -->
-            <!-- Col 1 -> Col 2 -->
-            <path id="f1" class="flow bank" data-kind="bank" data-flows="auth,saga,grpc,pay,ai" data-delays="0,4,8" d="M212 127 H360" marker-end="url(#a-bank)" />
-            <text class="el" x="285" y="116" text-anchor="middle">HTTPS + JWT</text>
+                <!-- ============================================================
+                     ROUTED FLOWS IN DEDICATED CORRIDORS (Zero Overlap)
+                ============================================================ -->
+                <!-- Col 1 -> Col 2 -->
+                <path class="flow bank" d="M212 127 H360" data-delays="0,4,8" data-flows="auth,saga,grpc,pay,ai"
+                      data-kind="bank"
+                      id="f1" marker-end="url(#a-bank)"/>
+                <text class="el" text-anchor="middle" x="285" y="116">HTTPS + JWT</text>
 
-            <path id="f2" class="flow ai" data-kind="ai" data-flows="ai" data-delays="0.8,5.8" d="M212 209 H310 V156 H360" marker-end="url(#a-ai)" />
-            <text class="el" x="285" y="226" text-anchor="middle">SSE Stream</text>
+                <path class="flow ai" d="M212 209 H310 V156 H360" data-delays="0.8,5.8" data-flows="ai" data-kind="ai"
+                      id="f2" marker-end="url(#a-ai)"/>
+                <text class="el" text-anchor="middle" x="285" y="226">SSE Stream</text>
 
-            <path id="f3" class="flow sec" data-kind="sec" data-flows="auth" data-delays="1.4" d="M212 289 H296 V324 H360" marker-end="url(#a-sec)" />
-            <text class="el" x="285" y="344" text-anchor="middle">public_key.pem</text>
+                <path class="flow sec" d="M212 289 H296 V324 H360" data-delays="1.4" data-flows="auth" data-kind="sec"
+                      id="f3" marker-end="url(#a-sec)"/>
+                <text class="el" text-anchor="middle" x="285" y="344">public_key.pem</text>
 
-            <!-- Col 2 -> Col 3 (Wide corridor x=560..740) -->
-            <path id="f4" class="flow sec" data-kind="sec" data-flows="auth" data-delays="0.6,5.6" d="M560 116 H740" marker-end="url(#a-sec)" />
-            <text class="el" x="650" y="106" text-anchor="middle">/api/auth</text>
+                <!-- Col 2 -> Col 3 (Wide corridor x=560..740) -->
+                <path class="flow sec" d="M560 116 H740" data-delays="0.6,5.6" data-flows="auth" data-kind="sec" id="f4"
+                      marker-end="url(#a-sec)"/>
+                <text class="el" text-anchor="middle" x="650" y="106">/api/auth</text>
 
-            <path id="f5" class="flow bank" data-kind="bank" data-flows="grpc,saga" data-delays="1.4,6.4" d="M560 130 H656 V246 H740" marker-end="url(#a-bank)" />
-            <text class="el" x="650" y="236" text-anchor="middle">/api/accounts</text>
+                <path class="flow bank" d="M560 130 H656 V246 H740" data-delays="1.4,6.4" data-flows="grpc,saga"
+                      data-kind="bank"
+                      id="f5" marker-end="url(#a-bank)"/>
+                <text class="el" text-anchor="middle" x="650" y="236">/api/accounts</text>
 
-            <path id="f6" class="flow bank" data-kind="bank" data-flows="saga" data-delays="2.0,7.5" d="M560 142 H640 V388 H740" marker-end="url(#a-bank)" />
-            <text class="el" x="650" y="378" text-anchor="middle">/api/transactions</text>
+                <path class="flow bank" d="M560 142 H640 V388 H740" data-delays="2.0,7.5" data-flows="saga"
+                      data-kind="bank"
+                      id="f6" marker-end="url(#a-bank)"/>
+                <text class="el" text-anchor="middle" x="650" y="378">/api/transactions</text>
 
-            <path id="f7" class="flow bank" data-kind="bank" data-flows="pay" data-delays="2.4,8.0" d="M560 154 H624 V510 H740" marker-end="url(#a-bank)" />
-            <text class="el" x="650" y="500" text-anchor="middle">/api/payments</text>
+                <path class="flow bank" d="M560 154 H624 V510 H740" data-delays="2.4,8.0" data-flows="pay"
+                      data-kind="bank"
+                      id="f7" marker-end="url(#a-bank)"/>
+                <text class="el" text-anchor="middle" x="650" y="500">/api/payments</text>
 
-            <path id="f8" class="flow ai" data-kind="ai" data-flows="ai" data-delays="1.6,6.6" d="M560 166 H608 V666 H740" marker-end="url(#a-ai)" />
-            <text class="el" x="650" y="656" text-anchor="middle">/api/agent</text>
+                <path class="flow ai" d="M560 166 H608 V666 H740" data-delays="1.6,6.6" data-flows="ai" data-kind="ai"
+                      id="f8" marker-end="url(#a-ai)"/>
+                <text class="el" text-anchor="middle" x="650" y="656">/api/agent</text>
 
-            <!-- Col 2 Platform Discovery -> Col 3 -->
-            <path id="f30" class="flow plat" data-kind="plat" data-flows="auth,saga,grpc,pay,ai" data-delays="2.2" d="M560 494 H594 V438 H720" marker-end="url(#a-plat)" />
-            <text class="el" x="655" y="430" text-anchor="middle">Eureka + Config</text>
+                <!-- Col 2 Platform Discovery -> Col 3 -->
+                <path class="flow plat" d="M560 494 H594 V438 H720" data-delays="2.2" data-flows="auth,saga,grpc,pay,ai"
+                      data-kind="plat"
+                      id="f30" marker-end="url(#a-plat)"/>
+                <text class="el" text-anchor="middle" x="655" y="430">Eureka + Config</text>
 
-            <!-- Col 3 Internal Vertical Connectors (Open gaps between cards) -->
-            <path id="f9" class="flow sec" data-kind="sec" data-flows="auth,grpc" data-delays="2.2,7.2" d="M860 216 V180" marker-end="url(#a-sec)" />
-            <text class="el" x="920" y="202" text-anchor="middle">Single JWT Check</text>
+                <!-- Col 3 Internal Vertical Connectors (Open gaps between cards) -->
+                <path class="flow sec" d="M860 216 V180" data-delays="2.2,7.2" data-flows="auth,grpc" data-kind="sec"
+                      id="f9" marker-end="url(#a-sec)"/>
+                <text class="el" text-anchor="middle" x="920" y="202">Single JWT Check</text>
 
-            <path id="f10" class="flow sec" data-kind="sec" data-flows="grpc" data-delays="2.8,7.8" d="M805 300 V344" marker-end="url(#a-sec)" />
-            <text class="el" x="765" y="325" text-anchor="middle">gRPC :9090</text>
+                <path class="flow sec" d="M805 300 V344" data-delays="2.8,7.8" data-flows="grpc" data-kind="sec"
+                      id="f10" marker-end="url(#a-sec)"/>
+                <text class="el" text-anchor="middle" x="765" y="325">gRPC :9090</text>
 
-            <path id="f11" class="flow kafka" data-kind="kafka" data-flows="saga" data-delays="5.0,10.5" d="M915 344 V300" marker-end="url(#a-kafka)" />
-            <text class="el" x="955" y="325" text-anchor="middle">Saga Debit/Credit</text>
+                <path class="flow kafka" d="M915 344 V300" data-delays="5.0,10.5" data-flows="saga" data-kind="kafka"
+                      id="f11" marker-end="url(#a-kafka)"/>
+                <text class="el" text-anchor="middle" x="955" y="325">Saga Debit/Credit</text>
 
-            <path id="f12" class="flow bank" data-kind="bank" data-flows="pay" data-delays="3.2,8.8" d="M740 484 H690 V272 H740" marker-end="url(#a-bank)" />
+                <path class="flow bank" d="M740 484 H690 V272 H740" data-delays="3.2,8.8" data-flows="pay"
+                      data-kind="bank"
+                      id="f12" marker-end="url(#a-bank)"/>
 
-            <!-- Col 3 -> Col 5 Upper Highway (y=22 above all boxes) -->
-            <path id="f13" class="flow kafka" data-kind="kafka" data-flows="saga" data-delays="3.0,8.5" d="M980 364 H1036 V22 H1448 V116 H1520" marker-end="url(#a-kafka)" />
-            <text class="el" x="1260" y="15" text-anchor="middle">Kafka Topic: payment-initiated</text>
+                <!-- Col 3 -> Col 5 Upper Highway (y=22 above all boxes) -->
+                <path class="flow kafka" d="M980 364 H1036 V22 H1448 V116 H1520" data-delays="3.0,8.5" data-flows="saga"
+                      data-kind="kafka"
+                      id="f13" marker-end="url(#a-kafka)"/>
+                <text class="el" text-anchor="middle" x="1260" y="15">Kafka Topic: payment-initiated</text>
 
-            <!-- Col 5 Kafka <-> Col 4 Fraud Detection (Corridor x=1370..1520) -->
-            <path id="f14" class="flow kafka" data-kind="kafka" data-flows="saga" data-delays="3.8,9.3" d="M1520 128 H1370" marker-end="url(#a-kafka)" />
-            <text class="el" x="1445" y="118" text-anchor="middle">Score Txn</text>
+                <!-- Col 5 Kafka <-> Col 4 Fraud Detection (Corridor x=1370..1520) -->
+                <path class="flow kafka" d="M1520 128 H1370" data-delays="3.8,9.3" data-flows="saga" data-kind="kafka"
+                      id="f14" marker-end="url(#a-kafka)"/>
+                <text class="el" text-anchor="middle" x="1445" y="118">Score Txn</text>
 
-            <path id="f16" class="flow kafka" data-kind="kafka" data-flows="saga" data-delays="4.7,10.2" d="M1370 152 H1520" marker-end="url(#a-kafka)" />
-            <text class="el" x="1445" y="166" text-anchor="middle">fraud-ack / alert</text>
+                <path class="flow kafka" d="M1370 152 H1520" data-delays="4.7,10.2" data-flows="saga" data-kind="kafka"
+                      id="f16" marker-end="url(#a-kafka)"/>
+                <text class="el" text-anchor="middle" x="1445" y="166">fraud-ack / alert</text>
 
-            <!-- Col 4 Fraud Detection -> Col 5 Redis Lua Velocity -->
-            <path id="f15" class="flow redis" data-kind="redis" data-flows="saga" data-delays="4.2,9.7" d="M1370 176 H1428 V534 H1520" marker-end="url(#a-redis)" />
-            <text class="el" x="1465" y="524" text-anchor="middle">Lua Velocity</text>
+                <!-- Col 4 Fraud Detection -> Col 5 Redis Lua Velocity -->
+                <path class="flow redis" d="M1370 176 H1428 V534 H1520" data-delays="4.2,9.7" data-flows="saga"
+                      data-kind="redis"
+                      id="f15" marker-end="url(#a-redis)"/>
+                <text class="el" text-anchor="middle" x="1465" y="524">Lua Velocity</text>
 
-            <!-- Col 5 Kafka fraud-ack -> Col 3 Transaction Saga (via lower open corridor y=552) -->
-            <path id="f17" class="flow kafka" data-kind="kafka" data-flows="saga" data-delays="5.2,10.7" d="M1520 158 H1476 V552 H1054 V392 H980" marker-end="url(#a-kafka)" />
-            <text class="el" x="1260" y="544" text-anchor="middle">Kafka: fraud-ack -&gt; Saga Orchestrator</text>
+                <!-- Col 5 Kafka fraud-ack -> Col 3 Transaction Saga (via lower open corridor y=552) -->
+                <path class="flow kafka" d="M1520 158 H1476 V552 H1054 V392 H980" data-delays="5.2,10.7"
+                      data-flows="saga" data-kind="kafka"
+                      id="f17" marker-end="url(#a-kafka)"/>
+                <text class="el" text-anchor="middle" x="1260" y="544">Kafka: fraud-ack -&gt; Saga Orchestrator</text>
 
-            <!-- Col 3 Help-Desk -> Col 4 Bank-MCP -> Col 3 Core Services -->
-            <path id="f18" class="flow ai" data-kind="ai" data-flows="ai" data-delays="2.4,7.4" d="M980 656 H1092 V466 H1150" marker-end="url(#a-ai)" />
-            <text class="el" x="1062" y="646" text-anchor="middle">MCP + User JWT</text>
+                <!-- Col 3 Help-Desk -> Col 4 Bank-MCP -> Col 3 Core Services -->
+                <path class="flow ai" d="M980 656 H1092 V466 H1150" data-delays="2.4,7.4" data-flows="ai" data-kind="ai"
+                      id="f18" marker-end="url(#a-ai)"/>
+                <text class="el" text-anchor="middle" x="1062" y="646">MCP + User JWT</text>
 
-            <path id="f19" class="flow ai" data-kind="ai" data-flows="ai" data-delays="3.2,8.2" d="M1150 388 H1068 V264 H980" marker-end="url(#a-ai)" />
-            <path id="f20" class="flow ai" data-kind="ai" data-flows="ai" data-delays="3.5,8.5" d="M1150 408 H1080 V412 H980" marker-end="url(#a-ai)" />
-            <path id="f21" class="flow ai" data-kind="ai" data-flows="ai" data-delays="3.8,8.8" d="M1150 428 H1068 V518 H980" marker-end="url(#a-ai)" />
+                <path class="flow ai" d="M1150 388 H1068 V264 H980" data-delays="3.2,8.2" data-flows="ai" data-kind="ai"
+                      id="f19" marker-end="url(#a-ai)"/>
+                <path class="flow ai" d="M1150 408 H1080 V412 H980" data-delays="3.5,8.5" data-flows="ai" data-kind="ai"
+                      id="f20" marker-end="url(#a-ai)"/>
+                <path class="flow ai" d="M1150 428 H1068 V518 H980" data-delays="3.8,8.8" data-flows="ai" data-kind="ai"
+                      id="f21" marker-end="url(#a-ai)"/>
 
-            <!-- Col 2 Edge Filter Chain -> Col 5 Redis (via dedicated y=782 horizontal highway) -->
-            <path id="f22" class="flow redis" data-kind="redis" data-flows="auth" data-delays="0.9,6.0" d="M560 236 H588 V782 H1456 V574 H1520" marker-end="url(#a-redis)" />
-            <text class="el" x="1080" y="774" text-anchor="middle">Redis: auth:revoked:jwt:* &amp; Rate Limiter</text>
+                <!-- Col 2 Edge Filter Chain -> Col 5 Redis (via dedicated y=782 horizontal highway) -->
+                <path class="flow redis" d="M560 236 H588 V782 H1456 V574 H1520" data-delays="0.9,6.0" data-flows="auth"
+                      data-kind="redis"
+                      id="f22" marker-end="url(#a-redis)"/>
+                <text class="el" text-anchor="middle" x="1080" y="774">Redis: auth:revoked:jwt:* &amp; Rate Limiter
+                </text>
 
-            <!-- Col 3 User & Payment -> Col 5 RabbitMQ -> Col 4 Notification Service -->
-            <path id="f23" class="flow rabbit" data-kind="rabbit" data-flows="pay,auth" data-delays="3.6,9.0" d="M980 500 H1108 V584 H1412 V366 H1520" marker-end="url(#a-rabbit)" />
-            <text class="el" x="1260" y="576" text-anchor="middle">RabbitMQ: user.events / payment.events</text>
+                <!-- Col 3 User & Payment -> Col 5 RabbitMQ -> Col 4 Notification Service -->
+                <path class="flow rabbit" d="M980 500 H1108 V584 H1412 V366 H1520" data-delays="3.6,9.0"
+                      data-flows="pay,auth" data-kind="rabbit"
+                      id="f23" marker-end="url(#a-rabbit)"/>
+                <text class="el" text-anchor="middle" x="1260" y="576">RabbitMQ: user.events / payment.events</text>
 
-            <path id="f24" class="flow rabbit" data-kind="rabbit" data-flows="pay,auth" data-delays="4.4,9.8" d="M1520 388 H1444 V268 H1370" marker-end="url(#a-rabbit)" />
-            <text class="el" x="1445" y="260" text-anchor="middle">Email Events</text>
+                <path class="flow rabbit" d="M1520 388 H1444 V268 H1370" data-delays="4.4,9.8" data-flows="pay,auth"
+                      data-kind="rabbit"
+                      id="f24" marker-end="url(#a-rabbit)"/>
+                <text class="el" text-anchor="middle" x="1445" y="260">Email Events</text>
 
-            <!-- Services -> PostgreSQL 18 Isolated Databases -->
-            <path id="f25" class="flow db" data-kind="db" data-flows="auth" data-delays="1.8" d="M740 156 H680 V924 H740" marker-end="url(#a-db)" />
-            <path id="f26" class="flow db" data-kind="db" data-flows="grpc,saga" data-delays="3.6" d="M980 282 H1014 V852" marker-end="url(#a-db)" />
-            <path id="f27" class="flow db" data-kind="db" data-flows="saga" data-delays="5.6" d="M980 416 H1028 V752 H1265 V852" marker-end="url(#a-db)" />
-            <path id="f28" class="flow db" data-kind="db" data-flows="pay" data-delays="4.0" d="M980 536 H1018 V740 H1479 V852" marker-end="url(#a-db)" />
-            <path id="f29" class="flow db" data-kind="db" data-flows="pay" data-delays="5.0" d="M1370 296 H1400 V724 H1693 V852" marker-end="url(#a-db)" />
+                <!-- Services -> PostgreSQL 18 Isolated Databases -->
+                <path class="flow db" d="M740 156 H680 V924 H740" data-delays="1.8" data-flows="auth" data-kind="db"
+                      id="f25" marker-end="url(#a-db)"/>
+                <path class="flow db" d="M980 282 H1014 V852" data-delays="3.6" data-flows="grpc,saga" data-kind="db"
+                      id="f26" marker-end="url(#a-db)"/>
+                <path class="flow db" d="M980 416 H1028 V752 H1265 V852" data-delays="5.6" data-flows="saga"
+                      data-kind="db"
+                      id="f27" marker-end="url(#a-db)"/>
+                <path class="flow db" d="M980 536 H1018 V740 H1479 V852" data-delays="4.0" data-flows="pay"
+                      data-kind="db"
+                      id="f28" marker-end="url(#a-db)"/>
+                <path class="flow db" d="M1370 296 H1400 V724 H1693 V852" data-delays="5.0" data-flows="pay"
+                      data-kind="db"
+                      id="f29" marker-end="url(#a-db)"/>
 
-            <g id="dots"></g>
-          </svg>
+                <g id="dots"></g>
+            </svg>
         </div>
 
         <div class="canvas-hint">
-          Drag to pan &bull; Scroll wheel to zoom &bull; Click any node to inspect below
+            Drag to pan &bull; Scroll wheel to zoom &bull; Click any node to inspect below
         </div>
 
-        <div class="zoom-hud" aria-label="Canvas zoom controls">
-          <button type="button" id="zoom-out" title="Zoom out (-)">-</button>
-          <span class="zoom-pct" id="zoom-pct">100%</span>
-          <button type="button" id="zoom-in" title="Zoom in (+)">+</button>
-          <button type="button" id="zoom-fit" title="Fit diagram to viewport">Fit</button>
-          <button type="button" id="zoom-reset" title="Reset to 100%">1:1</button>
+        <div aria-label="Canvas zoom controls" class="zoom-hud">
+            <button id="zoom-out" title="Zoom out (-)" type="button">-</button>
+            <span class="zoom-pct" id="zoom-pct">100%</span>
+            <button id="zoom-in" title="Zoom in (+)" type="button">+</button>
+            <button id="zoom-fit" title="Fit diagram to viewport" type="button">Fit</button>
+            <button id="zoom-reset" title="Reset to 100%" type="button">1:1</button>
         </div>
-      </div>
-
-      <!-- Bottom Full-Width 3-Column Inspector, Event Feed & Health Matrix -->
-      <section class="bottom-deck" aria-label="Architecture inspector and live telemetry">
-        <article class="panel" aria-live="polite">
-          <h2>
-            <span id="insp-title">API Gateway</span>
-            <span id="insp-port" class="badge">:8080</span>
-          </h2>
-          <dl class="kv">
-            <dt>Role</dt>
-            <dd id="insp-role"></dd>
-            <dt>Key Material</dt>
-            <dd id="insp-key"></dd>
-            <dt>Transport</dt>
-            <dd id="insp-transport"></dd>
-            <dt>Health URL</dt>
-            <dd id="insp-health"></dd>
-          </dl>
-          <div>
-            <div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;font-weight:600">
-              Endpoints / Topics / Databases
-            </div>
-            <div class="pill-list" id="insp-tags"></div>
-          </div>
-        </article>
-
-        <article class="panel">
-          <h2>
-            <span>Live Simulated Event Stream</span>
-            <span class="badge">Real-Time Flow</span>
-          </h2>
-          <div class="feed" id="event-feed"></div>
-        </article>
-
-        <article class="panel">
-          <h2>
-            <span>Service Port &amp; Local Probe Matrix</span>
-            <span class="badge">11 HTTP Nodes</span>
-          </h2>
-          <div class="health-scroll">
-            <table class="health-table">
-              <thead>
-                <tr>
-                  <th>Service</th>
-                  <th>Port</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="health-rows"></tbody>
-            </table>
-          </div>
-        </article>
-      </section>
     </div>
 
-    <script>
-      (function () {
+    <!-- Bottom Full-Width 3-Column Inspector, Event Feed & Health Matrix -->
+    <section aria-label="Architecture inspector and live telemetry" class="bottom-deck">
+        <article aria-live="polite" class="panel">
+            <h2>
+                <span id="insp-title">API Gateway</span>
+                <span class="badge" id="insp-port">:8080</span>
+            </h2>
+            <dl class="kv">
+                <dt>Role</dt>
+                <dd id="insp-role"></dd>
+                <dt>Key Material</dt>
+                <dd id="insp-key"></dd>
+                <dt>Transport</dt>
+                <dd id="insp-transport"></dd>
+                <dt>Health URL</dt>
+                <dd id="insp-health"></dd>
+            </dl>
+            <div>
+                <div style="font-size:0.74rem;color:var(--muted);margin-bottom:6px;font-weight:600">
+                    Endpoints / Topics / Databases
+                </div>
+                <div class="pill-list" id="insp-tags"></div>
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2>
+                <span>Live Simulated Event Stream</span>
+                <span class="badge">Real-Time Flow</span>
+            </h2>
+            <div class="feed" id="event-feed"></div>
+        </article>
+
+        <article class="panel">
+            <h2>
+                <span>Service Port &amp; Local Probe Matrix</span>
+                <span class="badge">11 HTTP Nodes</span>
+            </h2>
+            <div class="health-scroll">
+                <table class="health-table">
+                    <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Port</th>
+                        <th>Status</th>
+                    </tr>
+                    </thead>
+                    <tbody id="health-rows"></tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</div>
+
+<script>
+    (function () {
         var NS = "http://www.w3.org/2000/svg";
         var svg = document.getElementById("flow");
         var layer = document.getElementById("dots");
@@ -1179,296 +1423,300 @@
         var DIAGRAM_H = 1040;
 
         var NODES = {
-          "clients": {
-            title: "External Clients",
-            port: "HTTPS",
-            role: "Web UI, Mobile App, and API SDK sending X-API-Version: v1 header.",
-            key: "None (receives Bearer JWT on login)",
-            transport: "HTTPS JSON + SSE",
-            health: "N/A",
-            tags: ["POST /api/auth/login", "X-API-Version: v1", "Authorization: Bearer"],
-          },
-          "sse-client": {
-            title: "AI Chat SSE Client",
-            port: "SSE",
-            role: "Streams AI assistant responses and tool-call progress over Server-Sent Events.",
-            key: "Bearer JWT",
-            transport: "text/event-stream",
-            health: "N/A",
-            tags: ["POST /api/agent/chat", "event: token", "event: tool", "event: done"],
-          },
-          "key-pilot": {
-            title: "key-pilot CLI / TUI",
-            port: "Tool",
-            role: "Generates and validates the single RSA-2048 keypair via OpenSSL.",
-            key: "key/private_key.pem + key/public_key.pem",
-            transport: "Local / Docker :ro volume mount",
-            health: "key-pilot validate",
-            tags: ["key-pilot generate", "key-pilot validate", "key-pilot ui"],
-          },
-          "api-gateway": {
-            title: "API Gateway",
-            port: ":8080",
-            role: "Single public edge ingress with header-based routing (no /api/v1 URL prefix) and Resilience4j circuit breakers.",
-            key: "public_key.pem (verify only)",
-            transport: "Spring Cloud Gateway WebMvc + Virtual Threads",
-            health: "http://localhost:8080/actuator/health",
-            tags: ["/api/auth/**", "/api/accounts/**", "/api/transactions/**", "/api/payments/**", "/api/agent/**"],
-          },
-          "gateway-filters": {
-            title: "Gateway Edge Filters",
-            port: ":8080",
-            role: "Enforces Redis token revocation, token-bucket rate limiting, X-API-Version defaulting, and strips X-Internal-Secret.",
-            key: "public_key.pem (verify only)",
-            transport: "OncePerRequestFilter Chain",
-            health: "http://localhost:8080/actuator/health",
-            tags: ["TokenRevocationFilter", "RateLimitingFilter", "GlobalLoggingFilter", "UserContextForwardingFilter"],
-          },
-          "public-key": {
-            title: "Shared RSA Public Key",
-            port: "RS256",
-            role: "Single public key mounted read-only across all downstream services to validate user JWTs.",
-            key: "PUBLIC_KEY_PATH=file:/app/key/public_key.pem",
-            transport: "NimbusJwtDecoder + ServiceTokenVerifier",
-            health: "Static Volume Mount",
-            tags: ["RS256", "Zero Private Key Downstream"],
-          },
-          "service-registry": {
-            title: "Eureka Service Registry",
-            port: ":8761",
-            role: "Service discovery for api-gateway, core services, and help-desk.",
-            key: "None",
-            transport: "HTTP Eureka REST",
-            health: "http://localhost:8761/actuator/health",
-            tags: ["lb://user-service", "lb://account-service", "lb://transaction-service", "lb://payment-service", "lb://help-desk"],
-          },
-          "config-server": {
-            title: "Spring Cloud Config Server",
-            port: ":8888",
-            role: "Centralized Git-backed configuration server imported by core services.",
-            key: "None",
-            transport: "HTTP JSON/YAML",
-            health: "http://localhost:8888/actuator/health",
-            tags: ["optional:configserver", "api-gateway.yaml", "service profiles"],
-          },
-          "user-service": {
-            title: "User & Auth Service",
-            port: ":8081",
-            role: "Authenticates users, manages Redis JWT blacklist, and is the SOLE holder of private_key.pem.",
-            key: "private_key.pem + public_key.pem",
-            transport: "WebMvc + Virtual Threads + RabbitMQ",
-            health: "http://localhost:8081/actuator/health",
-            tags: ["/api/auth/register", "/api/auth/login", "/api/auth/me", "/internal/users/{id}", "user_db"],
-          },
-          "account-service": {
-            title: "Account Service",
-            port: ":8082",
-            role: "Manages bank accounts, optimistic-locked balances, idempotent Saga debit/credit, and gRPC calls to transaction-service.",
-            key: "public_key.pem (verify only)",
-            transport: "WebMvc + RestClient + gRPC Client (Virtual Threads)",
-            health: "http://localhost:8082/actuator/health",
-            tags: ["/api/accounts", "/{accountNo}/balance/debit", "/{accountNo}/balance/credit", "account_db"],
-          },
-          "transaction-service": {
-            title: "Transaction & Saga Service",
-            port: ":8084 / :9090",
-            role: "Fraud-first Saga orchestrator, gRPC server (:9090), and compensating refund coordinator.",
-            key: "public_key.pem (verify only)",
-            transport: "WebMvc + gRPC Server + Kafka + RestClient",
-            health: "http://localhost:8084/actuator/health",
-            tags: ["/api/transactions", "gRPC :9090", "SagaState", "transaction_db"],
-          },
-          "payment-service": {
-            title: "Payment Service",
-            port: ":8085",
-            role: "Idempotent merchant payment orders, checkout processing, and RabbitMQ payment event publishing.",
-            key: "public_key.pem (verify only)",
-            transport: "WebMvc + RestClient + RabbitMQ",
-            health: "http://localhost:8085/actuator/health",
-            tags: ["/api/payments", "/{orderRef}/pay", "idempotencyKey", "payment_db"],
-          },
-          "help-desk": {
-            title: "Help-Desk AI Agent",
-            port: ":8087",
-            role: "Secured AI assistant (zero custom public endpoints), registered with Eureka, strict input/output guardrails, forwarding user JWT to bank-mcp.",
-            key: "public_key.pem (verify only)",
-            transport: "WebMvc + Unicast SSE + Sync MCP Client",
-            health: "http://localhost:8087/actuator/health",
-            tags: ["/api/agent/chat", "/api/mcp/**", "StrictGuardrailAdvisor", "Eureka Registered"],
-          },
-          "fraud-detection": {
-            title: "Fraud Detection Engine",
-            port: ":8083",
-            role: "Evaluates Kafka payment-initiated events using atomic Redis Lua velocity checks and dispatches fraud-ack / virtual-thread fraud-alerts.",
-            key: "public_key.pem (verify only)",
-            transport: "Kafka Streams/Consumer + Redis Lua",
-            health: "http://localhost:8083/actuator/health",
-            tags: ["payment-initiated", "fraud-ack", "fraud-alerts", "fraud_velocity_check.lua"],
-          },
-          "notification-service": {
-            title: "Notification Service",
-            port: ":8086",
-            role: "Consumes Kafka & RabbitMQ events and dispatches email notifications using a Java 25 virtual-thread executor.",
-            key: "public_key.pem (verify only)",
-            transport: "Kafka + RabbitMQ + Virtual-Thread Email",
-            health: "http://localhost:8086/actuator/health",
-            tags: ["emailExecutor (Virtual)", "notification_db", "user.events", "payment.events"],
-          },
-          "bank-mcp": {
-            title: "Bank-MCP Server",
-            port: ":9999",
-            role: "Exposes read-only banking MCP tools, validates user single JWT in McpServiceAuthFilter, and propagates it to core services for IDOR enforcement.",
-            key: "public_key.pem (verify only)",
-            transport: "Spring AI MCP Streamable HTTP + Apache Pool",
-            health: "http://localhost:9999/actuator/health",
-            tags: ["/mcp", "get_account_detail", "get_transaction", "get_payment_order"],
-          },
-          "kafka": {
-            title: "Apache Kafka (KRaft)",
-            port: ":9092 / :29092",
-            role: "Event backbone for fraud-first transaction Saga and real-time fraud alerts.",
-            key: "Internal Docker Network",
-            transport: "Kafka Binary Protocol",
-            health: "kafka-broker-api-versions",
-            tags: ["payment-initiated", "fraud-ack", "fraud-alerts"],
-          },
-          "kafka-ui": {
-            title: "Kafka UI",
-            port: ":8090",
-            role: "Web UI for inspecting Kafka topics and consumer offsets (remapped to 8090 to avoid gateway 8080 conflict).",
-            key: "None",
-            transport: "HTTP",
-            health: "http://localhost:8090/actuator/health",
-            tags: ["http://localhost:8090", "bank-local cluster"],
-          },
-          "rabbitmq": {
-            title: "RabbitMQ Broker",
-            port: ":5672 / :15672",
-            role: "AMQP broker delivering user and payment lifecycle events to notification-service.",
-            key: "User/Pass",
-            transport: "AMQP 0-9-1",
-            health: "rabbitmq-diagnostics ping",
-            tags: ["user.events", "payment.events", "Management :15672"],
-          },
-          "redis": {
-            title: "Redis 8",
-            port: ":6379",
-            role: "Distributed JWT revocation blacklist, API gateway token-bucket rate limiter, and atomic Lua fraud velocity store.",
-            key: "REDIS_PASSWORD",
-            transport: "RESP",
-            health: "redis-cli ping",
-            tags: ["auth:revoked:jwt:*", "rate-limiter", "fraud_velocity_check.lua"],
-          },
-          "postgres": {
-            title: "PostgreSQL 18",
-            port: ":5434 -> 5432",
-            role: "Database-per-service isolation initialized by infrastructure/script/create-databases.sh and migrated by Flyway.",
-            key: "DB_USER / DB_PASSWORD",
-            transport: "JDBC / Flyway",
-            health: "pg_isready",
-            tags: ["user_db", "account_db", "transaction_db", "payment_db", "notification_db"],
-          }
+            "clients": {
+                title: "External Clients",
+                port: "HTTPS",
+                role: "Web UI, Mobile App, and API SDK sending X-API-Version: v1 header.",
+                key: "None (receives Bearer JWT on login)",
+                transport: "HTTPS JSON + SSE",
+                health: "N/A",
+                tags: ["POST /api/auth/login", "X-API-Version: v1", "Authorization: Bearer"],
+            },
+            "sse-client": {
+                title: "AI Chat SSE Client",
+                port: "SSE",
+                role: "Streams AI assistant responses and tool-call progress over Server-Sent Events.",
+                key: "Bearer JWT",
+                transport: "text/event-stream",
+                health: "N/A",
+                tags: ["POST /api/agent/chat", "event: token", "event: tool", "event: done"],
+            },
+            "key-pilot": {
+                title: "key-pilot CLI / TUI",
+                port: "Tool",
+                role: "Generates and validates the single RSA-2048 keypair via OpenSSL.",
+                key: "key/private_key.pem + key/public_key.pem",
+                transport: "Local / Docker :ro volume mount",
+                health: "key-pilot validate",
+                tags: ["key-pilot generate", "key-pilot validate", "key-pilot ui"],
+            },
+            "api-gateway": {
+                title: "API Gateway",
+                port: ":8080",
+                role: "Single public edge ingress with header-based routing (no /api/v1 URL prefix) and Resilience4j circuit breakers.",
+                key: "public_key.pem (verify only)",
+                transport: "Spring Cloud Gateway WebMvc + Virtual Threads",
+                health: "http://localhost:8080/actuator/health",
+                tags: ["/api/auth/**", "/api/accounts/**", "/api/transactions/**", "/api/payments/**", "/api/agent/**"],
+            },
+            "gateway-filters": {
+                title: "Gateway Edge Filters",
+                port: ":8080",
+                role: "Enforces Redis token revocation, token-bucket rate limiting, X-API-Version defaulting, and strips X-Internal-Secret.",
+                key: "public_key.pem (verify only)",
+                transport: "OncePerRequestFilter Chain",
+                health: "http://localhost:8080/actuator/health",
+                tags: ["TokenRevocationFilter", "RateLimitingFilter", "GlobalLoggingFilter", "UserContextForwardingFilter"],
+            },
+            "public-key": {
+                title: "Shared RSA Public Key",
+                port: "RS256",
+                role: "Single public key mounted read-only across all downstream services to validate user JWTs.",
+                key: "PUBLIC_KEY_PATH=file:/app/key/public_key.pem",
+                transport: "NimbusJwtDecoder + ServiceTokenVerifier",
+                health: "Static Volume Mount",
+                tags: ["RS256", "Zero Private Key Downstream"],
+            },
+            "service-registry": {
+                title: "Eureka Service Registry",
+                port: ":8761",
+                role: "Service discovery for api-gateway, core services, and help-desk.",
+                key: "None",
+                transport: "HTTP Eureka REST",
+                health: "http://localhost:8761/actuator/health",
+                tags: ["lb://user-service", "lb://account-service", "lb://transaction-service", "lb://payment-service", "lb://help-desk"],
+            },
+            "config-server": {
+                title: "Spring Cloud Config Server",
+                port: ":8888",
+                role: "Centralized Git-backed configuration server imported by core services.",
+                key: "None",
+                transport: "HTTP JSON/YAML",
+                health: "http://localhost:8888/actuator/health",
+                tags: ["optional:configserver", "api-gateway.yaml", "service profiles"],
+            },
+            "user-service": {
+                title: "User & Auth Service",
+                port: ":8081",
+                role: "Authenticates users, manages Redis JWT blacklist, and is the SOLE holder of private_key.pem.",
+                key: "private_key.pem + public_key.pem",
+                transport: "WebMvc + Virtual Threads + RabbitMQ",
+                health: "http://localhost:8081/actuator/health",
+                tags: ["/api/auth/register", "/api/auth/login", "/api/auth/me", "/internal/users/{id}", "user_db"],
+            },
+            "account-service": {
+                title: "Account Service",
+                port: ":8082",
+                role: "Manages bank accounts, optimistic-locked balances, idempotent Saga debit/credit, and gRPC calls to transaction-service.",
+                key: "public_key.pem (verify only)",
+                transport: "WebMvc + RestClient + gRPC Client (Virtual Threads)",
+                health: "http://localhost:8082/actuator/health",
+                tags: ["/api/accounts", "/{accountNo}/balance/debit", "/{accountNo}/balance/credit", "account_db"],
+            },
+            "transaction-service": {
+                title: "Transaction & Saga Service",
+                port: ":8084 / :9090",
+                role: "Fraud-first Saga orchestrator, gRPC server (:9090), and compensating refund coordinator.",
+                key: "public_key.pem (verify only)",
+                transport: "WebMvc + gRPC Server + Kafka + RestClient",
+                health: "http://localhost:8084/actuator/health",
+                tags: ["/api/transactions", "gRPC :9090", "SagaState", "transaction_db"],
+            },
+            "payment-service": {
+                title: "Payment Service",
+                port: ":8085",
+                role: "Idempotent merchant payment orders, checkout processing, and RabbitMQ payment event publishing.",
+                key: "public_key.pem (verify only)",
+                transport: "WebMvc + RestClient + RabbitMQ",
+                health: "http://localhost:8085/actuator/health",
+                tags: ["/api/payments", "/{orderRef}/pay", "idempotencyKey", "payment_db"],
+            },
+            "help-desk": {
+                title: "Help-Desk AI Agent",
+                port: ":8087",
+                role: "Secured AI assistant (zero custom public endpoints), registered with Eureka, strict input/output guardrails, forwarding user JWT to bank-mcp.",
+                key: "public_key.pem (verify only)",
+                transport: "WebMvc + Unicast SSE + Sync MCP Client",
+                health: "http://localhost:8087/actuator/health",
+                tags: ["/api/agent/chat", "/api/mcp/**", "StrictGuardrailAdvisor", "Eureka Registered"],
+            },
+            "fraud-detection": {
+                title: "Fraud Detection Engine",
+                port: ":8083",
+                role: "Evaluates Kafka payment-initiated events using atomic Redis Lua velocity checks and dispatches fraud-ack / virtual-thread fraud-alerts.",
+                key: "public_key.pem (verify only)",
+                transport: "Kafka Streams/Consumer + Redis Lua",
+                health: "http://localhost:8083/actuator/health",
+                tags: ["payment-initiated", "fraud-ack", "fraud-alerts", "fraud_velocity_check.lua"],
+            },
+            "notification-service": {
+                title: "Notification Service",
+                port: ":8086",
+                role: "Consumes Kafka & RabbitMQ events and dispatches email notifications using a Java 25 virtual-thread executor.",
+                key: "public_key.pem (verify only)",
+                transport: "Kafka + RabbitMQ + Virtual-Thread Email",
+                health: "http://localhost:8086/actuator/health",
+                tags: ["emailExecutor (Virtual)", "notification_db", "user.events", "payment.events"],
+            },
+            "bank-mcp": {
+                title: "Bank-MCP Server",
+                port: ":9999",
+                role: "Exposes read-only banking MCP tools, validates user single JWT in McpServiceAuthFilter, and propagates it to core services for IDOR enforcement.",
+                key: "public_key.pem (verify only)",
+                transport: "Spring AI MCP Streamable HTTP + Apache Pool",
+                health: "http://localhost:9999/actuator/health",
+                tags: ["/mcp", "get_account_detail", "get_transaction", "get_payment_order"],
+            },
+            "kafka": {
+                title: "Apache Kafka (KRaft)",
+                port: ":9092 / :29092",
+                role: "Event backbone for fraud-first transaction Saga and real-time fraud alerts.",
+                key: "Internal Docker Network",
+                transport: "Kafka Binary Protocol",
+                health: "kafka-broker-api-versions",
+                tags: ["payment-initiated", "fraud-ack", "fraud-alerts"],
+            },
+            "kafka-ui": {
+                title: "Kafka UI",
+                port: ":8090",
+                role: "Web UI for inspecting Kafka topics and consumer offsets (remapped to 8090 to avoid gateway 8080 conflict).",
+                key: "None",
+                transport: "HTTP",
+                health: "http://localhost:8090/actuator/health",
+                tags: ["http://localhost:8090", "bank-local cluster"],
+            },
+            "rabbitmq": {
+                title: "RabbitMQ Broker",
+                port: ":5672 / :15672",
+                role: "AMQP broker delivering user and payment lifecycle events to notification-service.",
+                key: "User/Pass",
+                transport: "AMQP 0-9-1",
+                health: "rabbitmq-diagnostics ping",
+                tags: ["user.events", "payment.events", "Management :15672"],
+            },
+            "redis": {
+                title: "Redis 8",
+                port: ":6379",
+                role: "Distributed JWT revocation blacklist, API gateway token-bucket rate limiter, and atomic Lua fraud velocity store.",
+                key: "REDIS_PASSWORD",
+                transport: "RESP",
+                health: "redis-cli ping",
+                tags: ["auth:revoked:jwt:*", "rate-limiter", "fraud_velocity_check.lua"],
+            },
+            "postgres": {
+                title: "PostgreSQL 18",
+                port: ":5434 -> 5432",
+                role: "Database-per-service isolation initialized by infrastructure/script/create-databases.sh and migrated by Flyway.",
+                key: "DB_USER / DB_PASSWORD",
+                transport: "JDBC / Flyway",
+                health: "pg_isready",
+                tags: ["user_db", "account_db", "transaction_db", "payment_db", "notification_db"],
+            }
         };
 
         var HEALTH_TARGETS = [
-          { name: "api-gateway", port: 8080 },
-          { name: "user-service", port: 8081 },
-          { name: "account-service", port: 8082 },
-          { name: "fraud-detection", port: 8083 },
-          { name: "transaction-service", port: 8084 },
-          { name: "payment-service", port: 8085 },
-          { name: "notification-service", port: 8086 },
-          { name: "help-desk", port: 8087 },
-          { name: "service-registry", port: 8761 },
-          { name: "config-server", port: 8888 },
-          { name: "bank-mcp", port: 9999 },
+            {name: "api-gateway", port: 8080},
+            {name: "user-service", port: 8081},
+            {name: "account-service", port: 8082},
+            {name: "fraud-detection", port: 8083},
+            {name: "transaction-service", port: 8084},
+            {name: "payment-service", port: 8085},
+            {name: "notification-service", port: 8086},
+            {name: "help-desk", port: 8087},
+            {name: "service-registry", port: 8761},
+            {name: "config-server", port: 8888},
+            {name: "bank-mcp", port: 9999},
         ];
 
         // ============================================================
         // Native SVG ViewBox Pan & Zoom (razor-sharp vector text at all zooms)
         // ============================================================
-        var view = { x: 0, y: 0, scale: 1, min: 0.35, max: 2.6 };
-        var drag = { active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 };
+        var view = {x: 0, y: 0, scale: 1, min: 0.35, max: 2.6};
+        var drag = {active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0};
 
         function applyTransform() {
-          var rect = svg.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          var vbW = rect.width / view.scale;
-          var vbH = rect.height / view.scale;
-          svg.setAttribute(
-            "viewBox",
-            view.x.toFixed(2) + " " + view.y.toFixed(2) + " " + vbW.toFixed(2) + " " + vbH.toFixed(2)
-          );
-          zoomPct.textContent = Math.round(view.scale * 100) + "%";
+            var rect = svg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            var vbW = rect.width / view.scale;
+            var vbH = rect.height / view.scale;
+            svg.setAttribute(
+                "viewBox",
+                view.x.toFixed(2) + " " + view.y.toFixed(2) + " " + vbW.toFixed(2) + " " + vbH.toFixed(2)
+            );
+            zoomPct.textContent = Math.round(view.scale * 100) + "%";
         }
 
         function fitToViewport() {
-          var rect = svg.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          var pad = 24;
-          var sx = (rect.width - pad * 2) / DIAGRAM_W;
-          var sy = (rect.height - pad * 2) / DIAGRAM_H;
-          view.scale = Math.max(view.min, Math.min(1.15, Math.min(sx, sy)));
-          view.x = (DIAGRAM_W - rect.width / view.scale) / 2;
-          view.y = (DIAGRAM_H - rect.height / view.scale) / 2;
-          applyTransform();
+            var rect = svg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            var pad = 24;
+            var sx = (rect.width - pad * 2) / DIAGRAM_W;
+            var sy = (rect.height - pad * 2) / DIAGRAM_H;
+            view.scale = Math.max(view.min, Math.min(1.15, Math.min(sx, sy)));
+            view.x = (DIAGRAM_W - rect.width / view.scale) / 2;
+            view.y = (DIAGRAM_H - rect.height / view.scale) / 2;
+            applyTransform();
         }
 
         function zoomAt(factor, clientX, clientY) {
-          var rect = svg.getBoundingClientRect();
-          var cx = clientX !== undefined ? clientX - rect.left : rect.width / 2;
-          var cy = clientY !== undefined ? clientY - rect.top : rect.height / 2;
-          var ux = view.x + cx / view.scale;
-          var uy = view.y + cy / view.scale;
-          var nextScale = Math.max(view.min, Math.min(view.max, view.scale * factor));
-          view.scale = nextScale;
-          view.x = ux - cx / nextScale;
-          view.y = uy - cy / nextScale;
-          applyTransform();
+            var rect = svg.getBoundingClientRect();
+            var cx = clientX !== undefined ? clientX - rect.left : rect.width / 2;
+            var cy = clientY !== undefined ? clientY - rect.top : rect.height / 2;
+            var ux = view.x + cx / view.scale;
+            var uy = view.y + cy / view.scale;
+            var nextScale = Math.max(view.min, Math.min(view.max, view.scale * factor));
+            view.scale = nextScale;
+            view.x = ux - cx / nextScale;
+            view.y = uy - cy / nextScale;
+            applyTransform();
         }
 
         shell.addEventListener("wheel", function (e) {
-          e.preventDefault();
-          var factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-          zoomAt(factor, e.clientX, e.clientY);
-        }, { passive: false });
+            e.preventDefault();
+            var factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+            zoomAt(factor, e.clientX, e.clientY);
+        }, {passive: false});
 
         shell.addEventListener("pointerdown", function (e) {
-          if (e.target.closest(".zoom-hud")) return;
-          drag.active = true;
-          drag.moved = false;
-          drag.startX = e.clientX;
-          drag.startY = e.clientY;
-          drag.origX = view.x;
-          drag.origY = view.y;
-          shell.classList.add("dragging");
+            if (e.target.closest(".zoom-hud")) return;
+            drag.active = true;
+            drag.moved = false;
+            drag.startX = e.clientX;
+            drag.startY = e.clientY;
+            drag.origX = view.x;
+            drag.origY = view.y;
+            shell.classList.add("dragging");
         });
 
         window.addEventListener("pointermove", function (e) {
-          if (!drag.active) return;
-          var dx = e.clientX - drag.startX;
-          var dy = e.clientY - drag.startY;
-          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
-          view.x = drag.origX - dx / view.scale;
-          view.y = drag.origY - dy / view.scale;
-          applyTransform();
+            if (!drag.active) return;
+            var dx = e.clientX - drag.startX;
+            var dy = e.clientY - drag.startY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
+            view.x = drag.origX - dx / view.scale;
+            view.y = drag.origY - dy / view.scale;
+            applyTransform();
         });
 
         window.addEventListener("pointerup", function () {
-          if (!drag.active) return;
-          drag.active = false;
-          shell.classList.remove("dragging");
+            if (!drag.active) return;
+            drag.active = false;
+            shell.classList.remove("dragging");
         });
 
-        document.getElementById("zoom-in").addEventListener("click", function () { zoomAt(1.2); });
-        document.getElementById("zoom-out").addEventListener("click", function () { zoomAt(1 / 1.2); });
+        document.getElementById("zoom-in").addEventListener("click", function () {
+            zoomAt(1.2);
+        });
+        document.getElementById("zoom-out").addEventListener("click", function () {
+            zoomAt(1 / 1.2);
+        });
         document.getElementById("zoom-fit").addEventListener("click", fitToViewport);
         document.getElementById("zoom-reset").addEventListener("click", function () {
-          var rect = svg.getBoundingClientRect();
-          view.scale = 1;
-          view.x = (DIAGRAM_W - rect.width) / 2;
-          view.y = (DIAGRAM_H - rect.height) / 2;
-          applyTransform();
+            var rect = svg.getBoundingClientRect();
+            view.scale = 1;
+            view.x = (DIAGRAM_W - rect.width) / 2;
+            view.y = (DIAGRAM_H - rect.height) / 2;
+            applyTransform();
         });
 
         window.addEventListener("resize", fitToViewport);
@@ -1478,109 +1726,109 @@
         // Smooth SVG Particle Animation (linear fade, zero discrete blink)
         // ============================================================
         function add(parent, tag, attrs) {
-          var el = document.createElementNS(NS, tag);
-          for (var k in attrs) el.setAttribute(k, attrs[k]);
-          parent.appendChild(el);
-          return el;
+            var el = document.createElementNS(NS, tag);
+            for (var k in attrs) el.setAttribute(k, attrs[k]);
+            parent.appendChild(el);
+            return el;
         }
 
         function createDot(path, kind, start, travel) {
-          var a = Math.max(start / CYCLE, 0.0001);
-          var b = Math.min((start + travel) / CYCLE, 0.9999);
-          var fIn = Math.min(a + 0.015, b);
-          var fOut = Math.max(b - 0.015, a);
-          var c = add(layer, "circle", {
-            r: 4.2,
-            cx: 0,
-            cy: 0,
-            opacity: 0,
-            class: "dot " + kind,
-            "data-flows": path.getAttribute("data-flows") || "all",
-          });
-          var m = add(c, "animateMotion", {
-            dur: CYCLE + "s",
-            repeatCount: "indefinite",
-            calcMode: "linear",
-            keyPoints: "0;0;1;1",
-            keyTimes: "0;" + a + ";" + b + ";1",
-          });
-          add(m, "mpath", { href: "#" + path.id });
-          add(c, "animate", {
-            attributeName: "opacity",
-            values: "0;0;1;1;0;0",
-            keyTimes: "0;" + a + ";" + fIn + ";" + fOut + ";" + b + ";1",
-            calcMode: "linear",
-            dur: CYCLE + "s",
-            repeatCount: "indefinite",
-          });
+            var a = Math.max(start / CYCLE, 0.0001);
+            var b = Math.min((start + travel) / CYCLE, 0.9999);
+            var fIn = Math.min(a + 0.015, b);
+            var fOut = Math.max(b - 0.015, a);
+            var c = add(layer, "circle", {
+                r: 4.2,
+                cx: 0,
+                cy: 0,
+                opacity: 0,
+                class: "dot " + kind,
+                "data-flows": path.getAttribute("data-flows") || "all",
+            });
+            var m = add(c, "animateMotion", {
+                dur: CYCLE + "s",
+                repeatCount: "indefinite",
+                calcMode: "linear",
+                keyPoints: "0;0;1;1",
+                keyTimes: "0;" + a + ";" + b + ";1",
+            });
+            add(m, "mpath", {href: "#" + path.id});
+            add(c, "animate", {
+                attributeName: "opacity",
+                values: "0;0;1;1;0;0",
+                keyTimes: "0;" + a + ";" + fIn + ";" + fOut + ";" + b + ";1",
+                calcMode: "linear",
+                dur: CYCLE + "s",
+                repeatCount: "indefinite",
+            });
         }
 
         document.querySelectorAll("path.flow").forEach(function (p) {
-          var travel = Math.max(0.5, p.getTotalLength() / SPEED);
-          var kind = p.getAttribute("data-kind");
-          p.getAttribute("data-delays")
-            .split(",")
-            .forEach(function (s) {
-              createDot(p, kind, parseFloat(s), travel);
-            });
+            var travel = Math.max(0.5, p.getTotalLength() / SPEED);
+            var kind = p.getAttribute("data-kind");
+            p.getAttribute("data-delays")
+                .split(",")
+                .forEach(function (s) {
+                    createDot(p, kind, parseFloat(s), travel);
+                });
         });
 
         // ============================================================
         // Flow Filter Pills
         // ============================================================
         function applyFlowFilter(flow) {
-          document.querySelectorAll(".filter-btn").forEach(function (btn) {
-            btn.classList.toggle("active", btn.getAttribute("data-flow") === flow);
-          });
-          document.querySelectorAll("path.flow").forEach(function (p) {
-            var flows = (p.getAttribute("data-flows") || "").split(",");
-            var match = flow === "all" || flows.indexOf(flow) !== -1;
-            p.classList.toggle("dimmed", !match);
-          });
-          layer.querySelectorAll("circle.dot").forEach(function (c) {
-            var flows = (c.getAttribute("data-flows") || "").split(",");
-            var match = flow === "all" || flows.indexOf(flow) !== -1;
-            c.style.display = match ? "" : "none";
-          });
+            document.querySelectorAll(".filter-btn").forEach(function (btn) {
+                btn.classList.toggle("active", btn.getAttribute("data-flow") === flow);
+            });
+            document.querySelectorAll("path.flow").forEach(function (p) {
+                var flows = (p.getAttribute("data-flows") || "").split(",");
+                var match = flow === "all" || flows.indexOf(flow) !== -1;
+                p.classList.toggle("dimmed", !match);
+            });
+            layer.querySelectorAll("circle.dot").forEach(function (c) {
+                var flows = (c.getAttribute("data-flows") || "").split(",");
+                var match = flow === "all" || flows.indexOf(flow) !== -1;
+                c.style.display = match ? "" : "none";
+            });
         }
 
         document.querySelectorAll(".filter-btn").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            applyFlowFilter(btn.getAttribute("data-flow"));
-          });
+            btn.addEventListener("click", function () {
+                applyFlowFilter(btn.getAttribute("data-flow"));
+            });
         });
 
         // ============================================================
         // Node Inspector (only triggers when not dragging canvas)
         // ============================================================
         function selectNode(id) {
-          var data = NODES[id];
-          if (!data) return;
-          document.querySelectorAll(".node-group").forEach(function (g) {
-            g.classList.toggle("selected", g.getAttribute("data-node") === id);
-          });
-          document.getElementById("insp-title").textContent = data.title;
-          document.getElementById("insp-port").textContent = data.port;
-          document.getElementById("insp-role").textContent = data.role;
-          document.getElementById("insp-key").textContent = data.key;
-          document.getElementById("insp-transport").textContent = data.transport;
-          document.getElementById("insp-health").textContent = data.health;
+            var data = NODES[id];
+            if (!data) return;
+            document.querySelectorAll(".node-group").forEach(function (g) {
+                g.classList.toggle("selected", g.getAttribute("data-node") === id);
+            });
+            document.getElementById("insp-title").textContent = data.title;
+            document.getElementById("insp-port").textContent = data.port;
+            document.getElementById("insp-role").textContent = data.role;
+            document.getElementById("insp-key").textContent = data.key;
+            document.getElementById("insp-transport").textContent = data.transport;
+            document.getElementById("insp-health").textContent = data.health;
 
-          var tagsEl = document.getElementById("insp-tags");
-          tagsEl.innerHTML = "";
-          data.tags.forEach(function (t) {
-            var span = document.createElement("span");
-            span.className = "pill";
-            span.textContent = t;
-            tagsEl.appendChild(span);
-          });
+            var tagsEl = document.getElementById("insp-tags");
+            tagsEl.innerHTML = "";
+            data.tags.forEach(function (t) {
+                var span = document.createElement("span");
+                span.className = "pill";
+                span.textContent = t;
+                tagsEl.appendChild(span);
+            });
         }
 
         document.querySelectorAll(".node-group").forEach(function (g) {
-          g.addEventListener("click", function () {
-            if (drag.moved) return;
-            selectNode(g.getAttribute("data-node"));
-          });
+            g.addEventListener("click", function () {
+                if (drag.moved) return;
+                selectNode(g.getAttribute("data-node"));
+            });
         });
         selectNode("api-gateway");
 
@@ -1588,105 +1836,121 @@
         // Live Event Stream & Health Probe Matrix
         // ============================================================
         var EVENTS = [
-          { cls: "sec", msg: "GATEWAY: X-API-Version=v1 verified; X-Internal-Secret stripped" },
-          { cls: "sec", msg: "USER-SVC: Issued single RS256 JWT (private_key.pem)" },
-          { cls: "bank", msg: "ACCOUNT-SVC: Verified user via single JWT + gRPC :9090 virtual thread" },
-          { cls: "kafka", msg: "TXN-SAGA: Published payment-initiated -> fraud-detection" },
-          { cls: "kafka", msg: "FRAUD-ENGINE: Redis Lua velocity check OK -> fraud-ack APPROVED" },
-          { cls: "rabbit", msg: "PAYMENT-SVC: Order settled -> RabbitMQ payment.events" },
-          { cls: "ai", msg: "HELP-DESK: Guardrail OK -> MCP tool call w/ single user JWT" },
+            {cls: "sec", msg: "GATEWAY: X-API-Version=v1 verified; X-Internal-Secret stripped"},
+            {cls: "sec", msg: "USER-SVC: Issued single RS256 JWT (private_key.pem)"},
+            {cls: "bank", msg: "ACCOUNT-SVC: Verified user via single JWT + gRPC :9090 virtual thread"},
+            {cls: "kafka", msg: "TXN-SAGA: Published payment-initiated -> fraud-detection"},
+            {cls: "kafka", msg: "FRAUD-ENGINE: Redis Lua velocity check OK -> fraud-ack APPROVED"},
+            {cls: "rabbit", msg: "PAYMENT-SVC: Order settled -> RabbitMQ payment.events"},
+            {cls: "ai", msg: "HELP-DESK: Guardrail OK -> MCP tool call w/ single user JWT"},
         ];
         var feedEl = document.getElementById("event-feed");
         var evIdx = 0;
+
         function pushEvent() {
-          var item = EVENTS[evIdx % EVENTS.length];
-          evIdx++;
-          var ts = new Date().toTimeString().slice(0, 8);
-          var div = document.createElement("div");
-          div.className = "feed-item " + item.cls;
-          div.textContent = "[" + ts + "] " + item.msg;
-          feedEl.prepend(div);
-          while (feedEl.children.length > 6) {
-            feedEl.removeChild(feedEl.lastChild);
-          }
+            var item = EVENTS[evIdx % EVENTS.length];
+            evIdx++;
+            var ts = new Date().toTimeString().slice(0, 8);
+            var div = document.createElement("div");
+            div.className = "feed-item " + item.cls;
+            div.textContent = "[" + ts + "] " + item.msg;
+            feedEl.prepend(div);
+            while (feedEl.children.length > 6) {
+                feedEl.removeChild(feedEl.lastChild);
+            }
         }
+
         pushEvent();
         pushEvent();
         pushEvent();
         var ticker = setInterval(pushEvent, 2600);
 
         var healthBody = document.getElementById("health-rows");
+
         function renderHealthRows(statuses) {
-          healthBody.innerHTML = "";
-          HEALTH_TARGETS.forEach(function (t) {
-            var st = statuses[t.name] || "not probed";
-            var tr = document.createElement("tr");
-            var dotClass = st === "UP" ? "up" : st === "DOWN" ? "down" : "";
-            tr.innerHTML =
-              "<td>" + t.name + "</td>" +
-              "<td><code>:" + t.port + "</code></td>" +
-              '<td><span class="status-dot ' + dotClass + '"></span>' + st + "</td>";
-            healthBody.appendChild(tr);
-          });
+            healthBody.innerHTML = "";
+            HEALTH_TARGETS.forEach(function (t) {
+                var st = statuses[t.name] || "not probed";
+                var tr = document.createElement("tr");
+                var dotClass = st === "UP" ? "up" : st === "DOWN" ? "down" : "";
+                tr.innerHTML =
+                    "<td>" + t.name + "</td>" +
+                    "<td><code>:" + t.port + "</code></td>" +
+                    '<td><span class="status-dot ' + dotClass + '"></span>' + st + "</td>";
+                healthBody.appendChild(tr);
+            });
         }
+
         renderHealthRows({});
 
         document.getElementById("probe-btn").addEventListener("click", function () {
-          var statuses = {};
-          HEALTH_TARGETS.forEach(function (t) { statuses[t.name] = "probing..."; });
-          renderHealthRows(statuses);
+            var statuses = {};
+            HEALTH_TARGETS.forEach(function (t) {
+                statuses[t.name] = "probing...";
+            });
+            renderHealthRows(statuses);
 
-          HEALTH_TARGETS.forEach(function (t) {
-            var ctrl = new AbortController();
-            var timer = setTimeout(function () { ctrl.abort(); }, 1800);
-            fetch("http://localhost:" + t.port + "/actuator/health", { signal: ctrl.signal })
-              .then(function (r) { statuses[t.name] = r.ok ? "UP" : "HTTP " + r.status; })
-              .catch(function () { statuses[t.name] = "DOWN / CORS"; })
-              .finally(function () {
-                clearTimeout(timer);
-                renderHealthRows(statuses);
-              });
-          });
+            HEALTH_TARGETS.forEach(function (t) {
+                var ctrl = new AbortController();
+                var timer = setTimeout(function () {
+                    ctrl.abort();
+                }, 1800);
+                fetch("http://localhost:" + t.port + "/actuator/health", {signal: ctrl.signal})
+                    .then(function (r) {
+                        statuses[t.name] = r.ok ? "UP" : "HTTP " + r.status;
+                    })
+                    .catch(function () {
+                        statuses[t.name] = "DOWN / CORS";
+                    })
+                    .finally(function () {
+                        clearTimeout(timer);
+                        renderHealthRows(statuses);
+                    });
+            });
         });
 
         var toggleBtn = document.getElementById("toggle");
         var paused = false;
+
         function setPaused(v) {
-          paused = v;
-          document.body.classList.toggle("paused", v);
-          if (v) {
-            svg.pauseAnimations();
-            clearInterval(ticker);
-          } else {
-            svg.unpauseAnimations();
-            clearInterval(ticker);
-            ticker = setInterval(pushEvent, 2600);
-          }
-          toggleBtn.textContent = v ? "Play Flow" : "Pause Flow";
-          toggleBtn.setAttribute("aria-pressed", v ? "true" : "false");
+            paused = v;
+            document.body.classList.toggle("paused", v);
+            if (v) {
+                svg.pauseAnimations();
+                clearInterval(ticker);
+            } else {
+                svg.unpauseAnimations();
+                clearInterval(ticker);
+                ticker = setInterval(pushEvent, 2600);
+            }
+            toggleBtn.textContent = v ? "Play Flow" : "Pause Flow";
+            toggleBtn.setAttribute("aria-pressed", v ? "true" : "false");
         }
-        toggleBtn.addEventListener("click", function () { setPaused(!paused); });
+
+        toggleBtn.addEventListener("click", function () {
+            setPaused(!paused);
+        });
 
         var themeBtn = document.getElementById("theme-btn");
         var modes = ["auto", "dark", "light"];
         var modeIdx = 0;
         themeBtn.addEventListener("click", function () {
-          modeIdx = (modeIdx + 1) % modes.length;
-          var m = modes[modeIdx];
-          if (m === "auto") {
-            document.documentElement.removeAttribute("data-theme");
-            themeBtn.textContent = "Theme: Auto";
-          } else {
-            document.documentElement.setAttribute("data-theme", m);
-            themeBtn.textContent = "Theme: " + (m === "dark" ? "Dark" : "Light");
-          }
+            modeIdx = (modeIdx + 1) % modes.length;
+            var m = modes[modeIdx];
+            if (m === "auto") {
+                document.documentElement.removeAttribute("data-theme");
+                themeBtn.textContent = "Theme: Auto";
+            } else {
+                document.documentElement.setAttribute("data-theme", m);
+                themeBtn.textContent = "Theme: " + (m === "dark" ? "Dark" : "Light");
+            }
         });
 
         if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          setPaused(true);
-          document.body.classList.add("still");
+            setPaused(true);
+            document.body.classList.add("still");
         }
-      })();
-    </script>
-  </body>
+    })();
+</script>
+</body>
 </html>

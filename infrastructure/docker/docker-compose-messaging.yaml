@@ -19,7 +19,7 @@ services:
     container_name: redis
     command: [ "sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDISCLI_AUTH"' ]
     environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD:-postgres}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-redis}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
     volumes:

@@ -16,7 +16,7 @@ global_env:
   DB_PASSWORD: "postgres"
   REDIS_HOST: "127.0.0.1"
   REDIS_PORT: "6379"
-  REDIS_PASSWORD: "postgres"
+  REDIS_PASSWORD: "redis"
   INTERNAL_SERVICE_SECRET: "banking-internal-secret-change-me"
   RABBITMQ_HOST: "127.0.0.1"
   RABBITMQ_PORT: "5672"
@@ -116,9 +116,9 @@ local_services:
     startup_timeout: 300
     env:
       PORT: "8086"
-      DB_PASSWORD: "${DB_PASSWORD:postgres}"
-      MAIL_USERNAME: "${MAIL_USERNAME:}"
-      MAIL_PASSWORD: "${MAIL_PASSWORD:}"
+      DB_PASSWORD: "postgres"
+      MAIL_USERNAME: "pranitbhangale1453@gmail.com"
+      MAIL_PASSWORD: ""
 
   # 9. API Gateway (Ingress proxy & router to all services)
   - name: api-gateway
