@@ -56,6 +56,37 @@ public class InternalUserController {
         return ResponseEntity.ok(userRepository.existsById(userId));
     }
 
+    private void enforceInternalAccess(final UUID targetUserId, final HttpServletRequest request) {
+        if (hasValidInternalSecret(request.getHeader(ServiceTokenConstants.INTERNAL_SECRET_HEADER))) {
+            return;
+        }
+        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated()) {
+            if (authentication.getPrincipal() instanceof
+                    UserDetail userDetail && targetUserId.equals(userDetail.id())) return;
+            final boolean privileged = authentication.getAuthorities()
+                    .stream()
+                    .anyMatch(a ->
+                            ServiceTokenConstants.INTERNAL_SERVICE_ROLE.equals(a.getAuthority())
+                                    || "ROLE_ADMIN".equals(a.getAuthority())
+                                    || "ROLE_MANAGER".equals(a.getAuthority()));
+            if (privileged) return;
+        }
+        log.warn("[InternalUserController:Denied] path={}, principal={}",
+                request.getRequestURI(), authentication != null ? authentication.getName() : "anonymous");
+        throw new AccessDeniedException("Access denied: valid user JWT ownership or internal credentials required");
+    }
+
+    private boolean hasValidInternalSecret(final String providedSecret) {
+        if (internalSecret == null || internalSecret.isBlank() || providedSecret == null || providedSecret.isBlank()) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                internalSecret.strip().getBytes(StandardCharsets.UTF_8),
+                providedSecret.strip().getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
     @GetMapping(value = "/{userId}")
     @SecurityRequirements
     @Operation(summary = "Get User Details by ID", description = "Fetches user demographic and contact information by UUID.")
@@ -73,37 +104,5 @@ public class InternalUserController {
                 .map(u -> new UserInformation(u.getId(), u.getFirstName(), u.getLastName(), u.getEmail()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
-    }
-
-    private void enforceInternalAccess(final UUID targetUserId, final HttpServletRequest request) {
-        if (hasValidInternalSecret(request.getHeader(ServiceTokenConstants.INTERNAL_SECRET_HEADER))) {
-            return;
-        }
-        final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()) {
-            if (authentication.getPrincipal() instanceof UserDetail userDetail && targetUserId.equals(userDetail.id())) {
-                return;
-            }
-            final boolean privileged = authentication.getAuthorities().stream()
-                    .anyMatch(a -> ServiceTokenConstants.INTERNAL_SERVICE_ROLE.equals(a.getAuthority())
-                            || "ROLE_ADMIN".equals(a.getAuthority())
-                            || "ROLE_MANAGER".equals(a.getAuthority()));
-            if (privileged) {
-                return;
-            }
-        }
-        log.warn("[InternalUserController:Denied] path={}, principal={}",
-                request.getRequestURI(), authentication != null ? authentication.getName() : "anonymous");
-        throw new AccessDeniedException("Access denied: valid user JWT ownership or internal credentials required");
-    }
-
-    private boolean hasValidInternalSecret(final String providedSecret) {
-        if (internalSecret == null || internalSecret.isBlank() || providedSecret == null || providedSecret.isBlank()) {
-            return false;
-        }
-        return MessageDigest.isEqual(
-                internalSecret.strip().getBytes(StandardCharsets.UTF_8),
-                providedSecret.strip().getBytes(StandardCharsets.UTF_8)
-        );
     }
 }

@@ -33,14 +33,28 @@ public class OpenApiConfig {
     @Bean
     public OperationCustomizer customizeApiVersionHeader() {
         return (operation, handlerMethod) -> {
-            operation.addParametersItem(
-                    new Parameter()
-                            .name("X-API-Version")
-                            .in("header")
-                            .required(false)
-                            .description("API Version header (e.g. v1). Defaults to 'v1' if omitted.")
-                            .example("v1")
-            );
+            var existingVersionHeader = operation.getParameters() == null
+                    ? java.util.Optional.<Parameter>empty()
+                    : operation.getParameters().stream()
+                            .filter(p -> "header".equalsIgnoreCase(p.getIn())
+                                    && "X-API-Version".equalsIgnoreCase(p.getName()))
+                            .findFirst();
+
+            if (existingVersionHeader.isPresent()) {
+                Parameter existing = existingVersionHeader.get();
+                if (existing.getDescription() == null) {
+                    existing.setDescription("API Version header (e.g. v1). Defaults to 'v1' if omitted.");
+                }
+            } else {
+                operation.addParametersItem(
+                        new Parameter()
+                                .name("X-API-Version")
+                                .in("header")
+                                .required(false)
+                                .description("API Version header (e.g. v1). Defaults to 'v1' if omitted.")
+                                .example("v1")
+                );
+            }
             return operation;
         };
     }

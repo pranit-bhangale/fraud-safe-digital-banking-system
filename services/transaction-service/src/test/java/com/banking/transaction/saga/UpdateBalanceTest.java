@@ -16,9 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,28 +40,79 @@ class UpdateBalanceTest {
                 .transactionId(UUID.randomUUID())
                 .sagaId(UUID.randomUUID())
                 .referenceNo("TXN-12345")
-                .senderAccountNo("ACC-1111")
-                .receiverAccountNo("ACC-2222")
+                .senderAccountNo(10_000_000_000_001L)
+                .receiverAccountNo(10_000_000_000_002L)
                 .amount(new BigDecimal("500.00"))
                 .transactionType(TransactionType.TRANSFER)
                 .build();
 
-        when(accountClient.debitBalance(eq("ACC-1111"), any(BalanceOperationRequest.class)))
+        when(accountClient.debitBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
                 .thenReturn(BalanceOperationResponse.success(
-                        context.transactionId(), context.sagaId(), "ACC-1111",
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
                         new BigDecimal("500.00"), "Debit OK"
                 ));
 
-        when(accountClient.creditBalance(eq("ACC-2222"), any(BalanceOperationRequest.class)))
+        when(accountClient.creditBalance(eq(10_000_000_000_002L), any(BalanceOperationRequest.class)))
                 .thenReturn(BalanceOperationResponse.success(
-                        context.transactionId(), context.sagaId(), "ACC-2222",
+                        context.transactionId(), context.sagaId(), 10_000_000_000_002L,
                         new BigDecimal("500.00"), "Credit OK"
                 ));
 
-        updateBalance.execute(context);
+        BigDecimal balanceAfter = updateBalance.execute(context);
 
-        verify(accountClient).debitBalance(eq("ACC-1111"), any(BalanceOperationRequest.class));
-        verify(accountClient).creditBalance(eq("ACC-2222"), any(BalanceOperationRequest.class));
+        assertEquals(new BigDecimal("500.00"), balanceAfter);
+        verify(accountClient).debitBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class));
+        verify(accountClient).creditBalance(eq(10_000_000_000_002L), any(BalanceOperationRequest.class));
+    }
+
+    @Test
+    @DisplayName("Deposit/Credit Flow: Credits target account without debiting")
+    void shouldCreditAccountOnDepositAndCredit() {
+        SagaContext context = SagaContext.builder()
+                .transactionId(UUID.randomUUID())
+                .sagaId(UUID.randomUUID())
+                .referenceNo("TXN-DEP-1")
+                .senderAccountNo(10_000_000_000_001L)
+                .amount(new BigDecimal("300.00"))
+                .transactionType(TransactionType.DEPOSIT)
+                .build();
+
+        when(accountClient.creditBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
+                .thenReturn(BalanceOperationResponse.success(
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
+                        new BigDecimal("1300.00"), "Credit OK"
+                ));
+
+        BigDecimal balanceAfter = updateBalance.execute(context);
+
+        assertEquals(new BigDecimal("1300.00"), balanceAfter);
+        verify(accountClient).creditBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class));
+        verify(accountClient, never()).debitBalance(any(), any());
+    }
+
+    @Test
+    @DisplayName("Withdrawal/Debit Flow: Debits target account without crediting")
+    void shouldDebitAccountOnWithdrawalAndDebit() {
+        SagaContext context = SagaContext.builder()
+                .transactionId(UUID.randomUUID())
+                .sagaId(UUID.randomUUID())
+                .referenceNo("TXN-WDR-1")
+                .senderAccountNo(10_000_000_000_001L)
+                .amount(new BigDecimal("200.00"))
+                .transactionType(TransactionType.WITHDRAWAL)
+                .build();
+
+        when(accountClient.debitBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
+                .thenReturn(BalanceOperationResponse.success(
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
+                        new BigDecimal("800.00"), "Debit OK"
+                ));
+
+        BigDecimal balanceAfter = updateBalance.execute(context);
+
+        assertEquals(new BigDecimal("800.00"), balanceAfter);
+        verify(accountClient).debitBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class));
+        verify(accountClient, never()).creditBalance(any(), any());
     }
 
     @Test
@@ -69,29 +122,29 @@ class UpdateBalanceTest {
                 .transactionId(UUID.randomUUID())
                 .sagaId(UUID.randomUUID())
                 .referenceNo("TXN-12345")
-                .senderAccountNo("ACC-1111")
-                .receiverAccountNo("ACC-2222")
+                .senderAccountNo(10_000_000_000_001L)
+                .receiverAccountNo(10_000_000_000_002L)
                 .amount(new BigDecimal("500.00"))
                 .transactionType(TransactionType.TRANSFER)
                 .build();
 
-        when(accountClient.debitBalance(eq("ACC-1111"), any(BalanceOperationRequest.class)))
+        when(accountClient.debitBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
                 .thenReturn(BalanceOperationResponse.success(
-                        context.transactionId(), context.sagaId(), "ACC-1111",
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
                         new BigDecimal("500.00"), "Debit OK"
                 ));
 
         // Receiver credit fails
-        when(accountClient.creditBalance(eq("ACC-2222"), any(BalanceOperationRequest.class)))
+        when(accountClient.creditBalance(eq(10_000_000_000_002L), any(BalanceOperationRequest.class)))
                 .thenReturn(BalanceOperationResponse.failure(
-                        context.transactionId(), context.sagaId(), "ACC-2222",
+                        context.transactionId(), context.sagaId(), 10_000_000_000_002L,
                         BigDecimal.ZERO, "Account frozen"
                 ));
 
         // Compensating refund succeeds
-        when(accountClient.creditBalance(eq("ACC-1111"), any(BalanceOperationRequest.class)))
+        when(accountClient.creditBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
                 .thenReturn(BalanceOperationResponse.success(
-                        context.transactionId(), context.sagaId(), "ACC-1111",
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
                         new BigDecimal("1000.00"), "Refund OK"
                 ));
 
@@ -99,6 +152,34 @@ class UpdateBalanceTest {
                 () -> updateBalance.execute(context));
 
         // Verify compensation refund was dispatched to sender
-        verify(accountClient).creditBalance(eq("ACC-1111"), any(BalanceOperationRequest.class));
+        verify(accountClient).creditBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class));
+    }
+
+    @Test
+    @DisplayName("Release Flow: Releases reservation when debit fails")
+    void shouldReleaseReservationWhenDebitFails() {
+        SagaContext context = SagaContext.builder()
+                .transactionId(UUID.randomUUID())
+                .sagaId(UUID.randomUUID())
+                .referenceNo("TXN-DEBIT-FAIL")
+                .senderAccountNo(10_000_000_000_001L)
+                .amount(new BigDecimal("200.00"))
+                .transactionType(TransactionType.WITHDRAWAL)
+                .build();
+
+        when(accountClient.debitBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
+                .thenReturn(BalanceOperationResponse.failure(
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
+                        BigDecimal.ZERO, "Account frozen"
+                ));
+        when(accountClient.releaseBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class)))
+                .thenReturn(BalanceOperationResponse.success(
+                        context.transactionId(), context.sagaId(), 10_000_000_000_001L,
+                        new BigDecimal("1000.00"), "Released"
+                ));
+
+        assertThrows(UpdateBalanceException.class, () -> updateBalance.execute(context));
+
+        verify(accountClient).releaseBalance(eq(10_000_000_000_001L), any(BalanceOperationRequest.class));
     }
 }

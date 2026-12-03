@@ -15,7 +15,7 @@ service TransactionService {
 
 message CreateInitialTransactionRequest {
   string user_id = 1;
-  string account_no = 2;
+  int64 account_no = 2;
   string account_type = 3;
   string balance = 4;
   string description = 5;
@@ -29,7 +29,7 @@ message CreateInitialTransactionResponse {
 
 message GetUserTransactionHistoryRequest {
   string user_id = 1;
-  string account_no = 2;
+  int64 account_no = 2;
   int32 page = 3;
   int32 size = 4;
 }

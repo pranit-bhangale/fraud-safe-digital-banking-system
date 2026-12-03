@@ -44,8 +44,8 @@ public class ProcessedTransaction extends Auditable {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "account_no", nullable = false, length = 20)
-    private String accountNo;
+    @Column(name = "account_no", nullable = false)
+    private Long accountNo;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "operation_type", nullable = false, length = 20)

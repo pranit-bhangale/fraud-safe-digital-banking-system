@@ -43,12 +43,25 @@ public class VelocityCheck implements FraudCheck {
 
     @Override
     public RiskResult check(Event.PaymentRequest request) {
+        String txnType = request.transactionType();
+        if ("DEPOSIT".equalsIgnoreCase(txnType) || "CREDIT".equalsIgnoreCase(txnType)) {
+            return RiskResult.builder()
+                    .status(FraudStatus.SAFE)
+                    .fraud(false)
+                    .score(0)
+                    .reasons(List.of())
+                    .action(ACTION_APPROVE)
+                    .build();
+        }
         String sender = request.senderAccountNo();
-        String receiver = request.receiverAccountNo();
         String txnId = request.txnId();
+        String rawReceiver = request.receiverAccountNo();
+        String receiverKeySegment = (rawReceiver == null || rawReceiver.isBlank() || "N/A".equalsIgnoreCase(rawReceiver))
+                ? "self:" + txnId
+                : rawReceiver;
         List<String> keys = List.of(
                 String.format(KEY_LOCK_SENDER, sender),
-                String.format(KEY_LOCK_RECEIVER, sender, receiver),
+                String.format(KEY_LOCK_RECEIVER, sender, receiverKeySegment),
                 String.format(KEY_WINDOW_SENDER, sender)
         );
         List<Long> flags = this.luaClient.executeForLongList(

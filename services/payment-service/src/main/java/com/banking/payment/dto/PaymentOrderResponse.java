@@ -23,8 +23,8 @@ public record PaymentOrderResponse(
         @Schema(description = "Authenticated user UUID who created the payment order", example = "550e8400-e29b-41d4-a716-446655440000")
         UUID userId,
 
-        @Schema(description = "Customer account number", example = "ACC-1234567890")
-        String customerAccountNo,
+        @Schema(description = "Customer 14-digit account number", example = "10000000000001")
+        Long customerAccountNo,
 
         @Schema(description = "Order amount", example = "99.99")
         BigDecimal amount,

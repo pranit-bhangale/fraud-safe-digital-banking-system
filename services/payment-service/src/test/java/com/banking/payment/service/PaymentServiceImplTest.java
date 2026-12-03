@@ -89,7 +89,7 @@ class PaymentServiceImplTest {
                 .orderReference("ORD-9999")
                 .merchantId(merchantId)
                 .userId(userId)
-                .customerAccountNo("ACC-12345")
+                .customerAccountNo(10_000_000_000_001L)
                 .amount(new BigDecimal("150.00"))
                 .currency("USD")
                 .status(PaymentStatus.PROCESSING)
@@ -115,7 +115,7 @@ class PaymentServiceImplTest {
                 .orderReference("ORD-8888")
                 .merchantId(UUID.randomUUID())
                 .userId(userId)
-                .customerAccountNo("ACC-12345")
+                .customerAccountNo(10_000_000_000_001L)
                 .amount(new BigDecimal("75.00"))
                 .currency("USD")
                 .status(PaymentStatus.CREATED)
@@ -137,15 +137,14 @@ class PaymentServiceImplTest {
     @Test
     @DisplayName("IDOR Protection: Rejects creating, reading, or paying orders for another user's account")
     void shouldRejectIdorAccessOnPaymentOrders() {
+        Long otherAccountNo = 10_000_000_000_999L;
         CreatePaymentOrderRequest createReq = CreatePaymentOrderRequest.builder()
                 .merchantId(UUID.randomUUID())
-                .customerAccountNo("ACC-OTHER")
+                .customerAccountNo(otherAccountNo)
                 .amount(new BigDecimal("50.00"))
-                .idempotencyKey("idem-other")
                 .build();
 
-        when(orderRepository.findByIdempotencyKey("idem-other")).thenReturn(Optional.empty());
-        when(accountClient.getAccount("ACC-OTHER"))
+        when(accountClient.getAccount(otherAccountNo))
                 .thenReturn(new AccountDto(new AccountDto.AccountInformationDto(UUID.randomUUID(), "ACTIVE")));
 
         assertThrows(AccessDeniedException.class, () -> paymentService.createPaymentOrder(createReq));
@@ -155,7 +154,7 @@ class PaymentServiceImplTest {
                 .orderReference("ORD-OTHER")
                 .merchantId(UUID.randomUUID())
                 .userId(UUID.randomUUID())
-                .customerAccountNo("ACC-OTHER")
+                .customerAccountNo(otherAccountNo)
                 .amount(new BigDecimal("50.00"))
                 .status(PaymentStatus.CREATED)
                 .idempotencyKey("idem-other")

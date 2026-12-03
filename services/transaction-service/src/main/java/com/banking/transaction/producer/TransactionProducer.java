@@ -23,7 +23,7 @@ public class TransactionProducer {
 
     private final StreamBridge streamBridge;
 
-    public void publishInitiatedPayment(String senderAccountNo, Event event) {
+    public boolean publishInitiatedPayment(String senderAccountNo, Event event) {
         try {
             Message<Event> message = MessageBuilder.withPayload(event)
                     .setHeader(KafkaHeaders.KEY, senderAccountNo.getBytes(StandardCharsets.UTF_8))
@@ -34,15 +34,17 @@ public class TransactionProducer {
             if (sent) {
                 log.info("[KafkaProducer] [Topic={}] [TxnId={}] [Sender={}] Payment initiated event published successfully",
                         BINDING_TRANSACTION_INITIATED, event.request().txnId(), senderAccountNo);
-            } else {
-                log.error("[KafkaProducer] [Topic={}] [TxnId={}] [Sender={}] Failed to dispatch payment initiated event",
-                        BINDING_TRANSACTION_INITIATED, event.request().txnId(), senderAccountNo);
+                return true;
             }
+            log.error("[KafkaProducer] [Topic={}] [TxnId={}] [Sender={}] Failed to dispatch payment initiated event",
+                    BINDING_TRANSACTION_INITIATED, event.request().txnId(), senderAccountNo);
+            return false;
         } catch (Exception ex) {
             log.error("[KafkaProducer] [Topic={}] [TxnId={}] Error publishing payment event: {}",
                     BINDING_TRANSACTION_INITIATED,
                     event != null && event.request() != null ? event.request().txnId() : "unknown",
                     ex.getMessage(), ex);
+            return false;
         }
     }
 }

@@ -54,11 +54,14 @@ public class Transaction extends Auditable {
     @Column(name = "reference_no", nullable = false, unique = true, length = 50)
     private String referenceNo;
 
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+
     @Column(name = "account_no", nullable = false)
-    private String accountNo;
+    private Long accountNo;
 
     @Column(name = "receiver_account_no")
-    private String receiverAccountNo;
+    private Long receiverAccountNo;
 
     @Column(name = "account_type", length = 20)
     private String accountType;

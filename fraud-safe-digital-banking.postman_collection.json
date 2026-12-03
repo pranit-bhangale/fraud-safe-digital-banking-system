@@ -1,0 +1,2256 @@
+{
+  "info": {
+    "_postman_id": "e8d4f2a1-9b3c-4f7a-8e2d-1a5c7b9d0e3f",
+    "name": "Fraud-Safe Digital Banking System - Complete API Tests",
+    "schema": "https://schema.getpostman.com/schema/collection/v2.1.0/collection.json",
+    "description": "Complete Postman v2.1 test collection derived from the backend microservices codebase (user-service, account-service, transaction-service, payment-service, api-gateway, help-desk). Includes all required DTO fields, Bearer JWT authentication on protected endpoints, X-API-Version: v1 headers, X-Internal-Secret direct-service examples, and automated Postman test/variable-chaining scripts."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{jwt_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "user_service_url",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "account_service_url",
+      "value": "http://localhost:8082",
+      "type": "string"
+    },
+    {
+      "key": "fraud_service_url",
+      "value": "http://localhost:8083",
+      "type": "string"
+    },
+    {
+      "key": "transaction_service_url",
+      "value": "http://localhost:8084",
+      "type": "string"
+    },
+    {
+      "key": "payment_service_url",
+      "value": "http://localhost:8085",
+      "type": "string"
+    },
+    {
+      "key": "notification_service_url",
+      "value": "http://localhost:8086",
+      "type": "string"
+    },
+    {
+      "key": "helpdesk_service_url",
+      "value": "http://localhost:8087",
+      "type": "string"
+    },
+    {
+      "key": "api_version",
+      "value": "v1",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "internal_secret",
+      "value": "banking-internal-secret-change-me",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "johndoe",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "john.doe@example.com",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "Password123!",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "550e8400-e29b-41d4-a716-446655440000",
+      "type": "string"
+    },
+    {
+      "key": "accountNo",
+      "value": "10000000000001",
+      "type": "string"
+    },
+    {
+      "key": "receiverAccountNo",
+      "value": "10000000000002",
+      "type": "string"
+    },
+    {
+      "key": "merchantId",
+      "value": "990e8400-e29b-41d4-a716-446655440004",
+      "type": "string"
+    },
+    {
+      "key": "orderReference",
+      "value": "ORD-1732737600000-ABCDEF12",
+      "type": "string"
+    },
+    {
+      "key": "referenceNo",
+      "value": "TXN-1732737600000-ABCDEF12",
+      "type": "string"
+    },
+    {
+      "key": "transactionId",
+      "value": "660e8400-e29b-41d4-a716-446655440001",
+      "type": "string"
+    },
+    {
+      "key": "sagaId",
+      "value": "770e8400-e29b-41d4-a716-446655440002",
+      "type": "string"
+    },
+    {
+      "key": "conversationId",
+      "value": "conv-110e8400-e29b-41d4-a716-446655440005",
+      "type": "string"
+    },
+    {
+      "key": "page",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "size",
+      "value": "20",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication & User Management",
+      "description": "User Service (/api/auth): Customer registration, RSA-256 JWT login, and authenticated profile inspection.",
+      "item": [
+        {
+          "name": "Register New Customer",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1 or v2, defaults to v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"confirmPassword\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Public endpoint. Required fields (RegistrationRequest): firstName (max 100), lastName (max 100), username (3-50), email (valid email, max 255), password (8-100), confirmPassword (must match password)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Response confirms account creation\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Account Created Successfully.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Authenticate User (Login)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Public endpoint. Required fields (LoginRequest): username (3-50), password (8-100). Automatically saves accessToken into {{jwt_token}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"JWT accessToken is returned and saved\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"accessToken\").and.to.be.a(\"string\").and.not.be.empty;",
+                  "    pm.expect(json.tokenType).to.eql(\"Bearer\");",
+                  "    pm.expect(json).to.have.property(\"expiresIn\");",
+                  "    pm.collectionVariables.set(\"jwt_token\", json.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "RSA-256 JWT access token"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Protected endpoint. Requires Bearer JWT. Returns AuthenticatedUser (id, username, email, roles) and saves id into {{userId}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Authenticated user profile retrieved and userId saved\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"id\").and.to.be.a(\"string\");",
+                  "    pm.expect(json).to.have.property(\"username\");",
+                  "    pm.expect(json).to.have.property(\"email\");",
+                  "    pm.expect(json).to.have.property(\"roles\").and.to.be.an(\"array\");",
+                  "    pm.collectionVariables.set(\"userId\", json.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Account Management",
+      "description": "Account Service (/api/accounts): Bank account creation, ledger retrieval, and Saga balance debit/credit operations. All endpoints require authentication and X-API-Version header.",
+      "item": [
+        {
+          "name": "Create Primary Bank Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (ROLE_CUSTOMER, ROLE_MANAGER, or ROLE_ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SAVING\",\n  \"balance\": 5000.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/accounts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts"
+              ]
+            },
+            "description": "Protected (CUSTOMER, MANAGER, ADMIN). Required fields (AccountCreationRequest): type (enum: SAVING [min 100.00], CURRENT [min 500.00], BUSINESS [min 1000.00], SALARY [min 0.00], FIXED_DEPOSIT [min 1000.00]) and balance (non-negative, max 15 integer digits & 2 fraction digits). Automatically saves accountNo into {{accountNo}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Account number returned (strict 14-digit integer) and saved\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json).to.have.property(\"accountNo\").and.to.be.a(\"number\");",
+                  "    pm.expect(String(json.accountNo)).to.match(/^\\d{14}$/);",
+                  "    pm.collectionVariables.set(\"accountNo\", String(json.accountNo));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Receiver Bank Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (ROLE_CUSTOMER, ROLE_MANAGER, or ROLE_ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CURRENT\",\n  \"balance\": 1000.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/accounts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts"
+              ]
+            },
+            "description": "Creates a second account (CURRENT, min opening balance 500.00) and saves accountNo into {{receiverAccountNo}} for transfer testing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Receiver account number returned (strict 14-digit integer) and saved\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json).to.have.property(\"accountNo\").and.to.be.a(\"number\");",
+                  "    pm.expect(String(json.accountNo)).to.match(/^\\d{14}$/);",
+                  "    pm.collectionVariables.set(\"receiverAccountNo\", String(json.accountNo));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Account Details & Ledger",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/accounts/{{accountNo}}?page={{page}}&size={{size}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountNo}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "0-indexed page number (default 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "{{size}}",
+                  "description": "Page size (default 20)"
+                }
+              ]
+            },
+            "description": "Protected (owner CUSTOMER, MANAGER, ADMIN). Returns AccountDetail with user demographics, account balance/status, and paginated transaction history."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Account detail payload contains user and account objects\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"user\");",
+                  "    pm.expect(json).to.have.property(\"account\");",
+                  "    pm.expect(String(json.account.accountNo)).to.eql(String(pm.collectionVariables.get(\"accountNo\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Debit Balance (Admin/Manager via Gateway)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "description": "Privileged Bearer JWT (ROLE_ADMIN or ROLE_MANAGER required through gateway)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionId\": \"{{$guid}}\",\n  \"sagaId\": \"{{sagaId}}\",\n  \"amount\": 250.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/accounts/{{accountNo}}/balance/debit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountNo}}",
+                "balance",
+                "debit"
+              ]
+            },
+            "description": "Protected (ADMIN or MANAGER via gateway; gateway strips X-Internal-Secret). Required fields (BalanceOperationRequest): transactionId (UUID), sagaId (UUID), amount (>= 0.01)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Balance debit succeeded\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json).to.have.property(\"newBalance\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Credit Balance (Admin/Manager via Gateway)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}",
+                "description": "Privileged Bearer JWT (ROLE_ADMIN or ROLE_MANAGER required through gateway)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionId\": \"{{$guid}}\",\n  \"sagaId\": \"{{sagaId}}\",\n  \"amount\": 250.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/accounts/{{accountNo}}/balance/credit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountNo}}",
+                "balance",
+                "credit"
+              ]
+            },
+            "description": "Protected (ADMIN or MANAGER via gateway). Required fields (BalanceOperationRequest): transactionId (UUID), sagaId (UUID), amount (>= 0.01)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Balance credit succeeded\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json).to.have.property(\"newBalance\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Debit Balance (Internal Secret Direct)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Secret",
+                "value": "{{internal_secret}}",
+                "description": "Internal service secret (must omit Authorization Bearer header so internalSecretAuthFilter authenticates ROLE_INTERNAL_SERVICE)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionId\": \"{{$guid}}\",\n  \"sagaId\": \"{{sagaId}}\",\n  \"amount\": 100.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{account_service_url}}/api/accounts/{{accountNo}}/balance/debit",
+              "host": [
+                "{{account_service_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountNo}}",
+                "balance",
+                "debit"
+              ]
+            },
+            "description": "Calls account-service directly using X-Internal-Secret (Authorization header intentionally omitted because SecurityConfiguration only triggers internalSecretAuthFilter when no Bearer header is present, and api-gateway strips X-Internal-Secret)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Internal balance debit succeeded\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json).to.have.property(\"newBalance\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Credit Balance (Internal Secret Direct)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Secret",
+                "value": "{{internal_secret}}",
+                "description": "Internal service secret (must omit Authorization Bearer header)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"transactionId\": \"{{$guid}}\",\n  \"sagaId\": \"{{sagaId}}\",\n  \"amount\": 100.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{account_service_url}}/api/accounts/{{accountNo}}/balance/credit",
+              "host": [
+                "{{account_service_url}}"
+              ],
+              "path": [
+                "api",
+                "accounts",
+                "{{accountNo}}",
+                "balance",
+                "credit"
+              ]
+            },
+            "description": "Calls account-service directly using X-Internal-Secret to credit account balance."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Internal balance credit succeeded\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json).to.have.property(\"newBalance\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Transaction & Saga Management",
+      "description": "Transaction Service (/api/transactions): Initiate distributed Saga transactions with real-time fraud scoring and inspect transaction state.",
+      "item": [
+        {
+          "name": "Initiate Transaction (Transfer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (sender account owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderAccountNo\": {{accountNo}},\n  \"receiverAccountNo\": {{receiverAccountNo}},\n  \"amount\": 250.00,\n  \"transactionType\": \"TRANSFER\",\n  \"accountType\": \"SAVING\",\n  \"description\": \"Monthly rent payment\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Protected (CUSTOMER, MANAGER, ADMIN). Required fields (TransactionRequest): senderAccountNo (NotBlank), receiverAccountNo (required for TRANSFER), amount (>= 0.01). Optional: transactionType (TRANSFER, DEPOSIT, WITHDRAWAL, CREDIT, DEBIT), accountType (auto-resolved from account if omitted), description. Waits for fraud check + Saga settlement and returns complete TransactionResponse."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK (completed) or 202 Accepted\", function () {",
+                  "    pm.expect([200, 202]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"Complete transaction details returned and saved\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"referenceNo\").and.to.be.a(\"string\");",
+                  "    pm.expect(json).to.have.property(\"transactionId\").and.to.be.a(\"string\");",
+                  "    pm.expect(json).to.have.property(\"sagaId\");",
+                  "    pm.expect(json).to.have.property(\"sagaState\");",
+                  "    pm.expect(json).to.have.property(\"accountType\");",
+                  "    pm.expect([\"COMPLETED\", \"REJECTED_FRAUD\", \"FAILED\", \"PENDING\"]).to.include(json.transactionStatus);",
+                  "    pm.collectionVariables.set(\"referenceNo\", json.referenceNo);",
+                  "    pm.collectionVariables.set(\"transactionId\", json.transactionId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Initiate Transaction (Deposit / Credit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (account owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderAccountNo\": {{accountNo}},\n  \"amount\": 500.00,\n  \"transactionType\": \"DEPOSIT\",\n  \"description\": \"Cash deposit via banking API\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Protected (CUSTOMER, MANAGER, ADMIN). Credits {{accountNo}} through fraud check, Saga orchestration, and transaction ledger recording (supports DEPOSIT or CREDIT)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK (completed) or 202 Accepted\", function () {",
+                  "    pm.expect([200, 202]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"Deposit transaction details returned\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"referenceNo\");",
+                  "    pm.expect(json).to.have.property(\"sagaId\");",
+                  "    pm.expect([\"COMPLETED\", \"REJECTED_FRAUD\", \"FAILED\", \"PENDING\"]).to.include(json.transactionStatus);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Initiate Transaction (Withdrawal / Debit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (account owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderAccountNo\": {{accountNo}},\n  \"amount\": 100.00,\n  \"transactionType\": \"WITHDRAWAL\",\n  \"description\": \"ATM / branch withdrawal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transactions"
+              ]
+            },
+            "description": "Protected (CUSTOMER, MANAGER, ADMIN). Debits {{accountNo}} through fraud check, Saga orchestration, and transaction ledger recording (supports WITHDRAWAL or DEBIT)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK (completed) or 202 Accepted\", function () {",
+                  "    pm.expect([200, 202]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test(\"Withdrawal transaction details returned\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"referenceNo\");",
+                  "    pm.expect(json).to.have.property(\"sagaId\");",
+                  "    pm.expect([\"COMPLETED\", \"REJECTED_FRAUD\", \"FAILED\", \"PENDING\"]).to.include(json.transactionStatus);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Transaction by Reference",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/transactions/{{referenceNo}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "{{referenceNo}}"
+              ]
+            },
+            "description": "Protected (owner CUSTOMER, MANAGER, ADMIN). Fetches transaction status, fraud score, and settlement balance."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Transaction details match referenceNo\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.referenceNo).to.eql(pm.collectionVariables.get(\"referenceNo\"));",
+                  "    pm.expect(json).to.have.property(\"transactionStatus\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Transaction by UUID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/transactions/id/{{transactionId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transactions",
+                "id",
+                "{{transactionId}}"
+              ]
+            },
+            "description": "Protected (owner CUSTOMER, MANAGER, ADMIN). Queries transaction details by internal UUID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Transaction details match transactionId\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.transactionId).to.eql(pm.collectionVariables.get(\"transactionId\"));",
+                  "    pm.expect(json).to.have.property(\"transactionStatus\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Payment Orders & Checkout",
+      "description": "Payment Service (/api/payments): Idempotent merchant payment order creation, status inspection, and checkout settlement.",
+      "item": [
+        {
+          "name": "Create Payment Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchantId\": \"{{merchantId}}\",\n  \"customerAccountNo\": {{accountNo}},\n  \"amount\": 99.99,\n  \"currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ]
+            },
+            "description": "Protected (CUSTOMER, MANAGER, ADMIN). Required fields (CreatePaymentOrderRequest): merchantId (UUID), customerAccountNo (NotBlank, must be active and owned by caller unless ADMIN/MANAGER), amount (>= 0.01). Optional: currency (defaults to USD). Test script saves orderReference."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 Created\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Payment order created and orderReference saved\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"orderReference\").and.to.be.a(\"string\");",
+                  "    pm.expect(json.status).to.eql(\"CREATED\");",
+                  "    pm.collectionVariables.set(\"orderReference\", json.orderReference);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Payment Order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/payments/{{orderReference}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{orderReference}}"
+              ]
+            },
+            "description": "Protected (owner CUSTOMER, MANAGER, ADMIN). Returns PaymentOrderResponse."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Payment order matches orderReference\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.orderReference).to.eql(pm.collectionVariables.get(\"orderReference\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Process Payment Checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT (owner CUSTOMER, MANAGER, or ADMIN)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON content type"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/payments/{{orderReference}}/pay",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "payments",
+                "{{orderReference}}",
+                "pay"
+              ]
+            },
+            "description": "Protected (owner CUSTOMER, MANAGER, ADMIN). No request body required; settles the order identified by {{orderReference}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Payment order settled\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"status\");",
+                  "    pm.expect([\"COMPLETED\", \"FAILED\"]).to.include(json.status);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Internal User Verification",
+      "description": "User Service (/internal/users): Inter-service verification endpoints. Accessible via API Gateway with owner JWT or ADMIN/MANAGER JWT, or directly against user-service with X-Internal-Secret.",
+      "item": [
+        {
+          "name": "Verify User Exists (via Gateway with JWT)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "User JWT matching {{userId}}, or ADMIN/MANAGER JWT"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/users/{{userId}}/exists",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "users",
+                "{{userId}}",
+                "exists"
+              ]
+            },
+            "description": "Protected endpoint. Checks if userId exists; user JWT must match {{userId}} unless ADMIN/MANAGER."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response is a boolean\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.a(\"boolean\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User Details by ID (via Gateway with JWT)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "User JWT matching {{userId}}, or ADMIN/MANAGER JWT"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/users/{{userId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Protected endpoint. Returns UserInformation (userId, firstName, lastName, email)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User details returned\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"userId\");",
+                  "    pm.expect(json).to.have.property(\"firstName\");",
+                  "    pm.expect(json).to.have.property(\"lastName\");",
+                  "    pm.expect(json).to.have.property(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify User Exists (Direct with Internal Secret)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Secret",
+                "value": "{{internal_secret}}",
+                "description": "Internal service secret (sent directly to user-service)"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "url": {
+              "raw": "{{user_service_url}}/internal/users/{{userId}}/exists",
+              "host": [
+                "{{user_service_url}}"
+              ],
+              "path": [
+                "internal",
+                "users",
+                "{{userId}}",
+                "exists"
+              ]
+            },
+            "description": "Direct call to user-service using X-Internal-Secret (bypasses api-gateway which strips X-Internal-Secret)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response is a boolean\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.a(\"boolean\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User Details by ID (Direct with Internal Secret)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Secret",
+                "value": "{{internal_secret}}",
+                "description": "Internal service secret (sent directly to user-service)"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "url": {
+              "raw": "{{user_service_url}}/internal/users/{{userId}}",
+              "host": [
+                "{{user_service_url}}"
+              ],
+              "path": [
+                "internal",
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Direct call to user-service using X-Internal-Secret."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"User details returned\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"userId\");",
+                  "    pm.expect(json).to.have.property(\"email\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. AI Help Desk & MCP Client",
+      "description": "Help Desk Service (/api/agent and /api/mcp): AI assistant SSE streaming chat and guarded read-only MCP tool/resource/prompt execution. All endpoints require Bearer JWT.",
+      "item": [
+        {
+          "name": "Chat with Banking AI Agent (SSE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "Accept",
+                "value": "text/event-stream",
+                "description": "Server-Sent Events response stream"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"What is the current balance and status of account {{accountNo}}?\",\n  \"conversationId\": \"{{conversationId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/agent/chat",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "agent",
+                "chat"
+              ]
+            },
+            "description": "Protected (Bearer JWT). Required fields (ChatRequest): prompt (NotBlank). Optional: conversationId. Streams SSE events (requires valid OPENAI_API_KEY configured on help-desk)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Available MCP Tools",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/mcp/tools",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mcp",
+                "tools"
+              ]
+            },
+            "description": "Protected (Bearer JWT). Lists read-only tools exposed by bank-mcp."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response is an array of tools\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Execute MCP Tool (Get Account Detail)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON request payload"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toolName\": \"get_account_detail\",\n  \"arguments\": {\n    \"accountNo\": \"{{accountNo}}\",\n    \"page\": 0,\n    \"size\": 20\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/mcp/tools/execute",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mcp",
+                "tools",
+                "execute"
+              ]
+            },
+            "description": "Protected (Bearer JWT). Required fields (McpToolCallRequest): toolName (check_backend_health, get_account_detail, get_transaction_by_reference, get_transaction_by_id, get_payment_order_detail), arguments (non-null JSON map)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List MCP Resources",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/mcp/resources",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mcp",
+                "resources"
+              ]
+            },
+            "description": "Protected (Bearer JWT). Lists banking MCP resources."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read MCP Resource (Account Summary)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/mcp/resources/read?uri=banking://accounts/{{accountNo}}/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mcp",
+                "resources",
+                "read"
+              ],
+              "query": [
+                {
+                  "key": "uri",
+                  "value": "banking://accounts/{{accountNo}}/summary",
+                  "description": "Resource URI (e.g. banking://system/services-catalog, banking://accounts/{accountNo}/summary, banking://transactions/{referenceNo}/details, banking://payments/{orderReference}/status)"
+                }
+              ]
+            },
+            "description": "Protected (Bearer JWT). Required query param: uri."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response contains uri and content\", function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property(\"uri\");",
+                  "    pm.expect(json).to.have.property(\"content\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List MCP Prompts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/mcp/prompts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mcp",
+                "prompts"
+              ]
+            },
+            "description": "Protected (Bearer JWT). Lists available MCP prompt templates."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Rendered MCP Prompt",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Bearer JWT"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "description": "JSON arguments map"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountNo\": \"{{accountNo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/mcp/prompts/account-summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "mcp",
+                "prompts",
+                "account-summary"
+              ]
+            },
+            "description": "Protected (Bearer JWT). Prompt names: account-summary, account-issue-triage, payment-order-status, transaction-status-track, transaction-history, dispute-transaction."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Gateway Fallbacks & Service Health",
+      "description": "Public operational actuator health checks and API Gateway Resilience4j fallback endpoints.",
+      "item": [
+        {
+          "name": "API Gateway Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/actuator/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Gateway is UP\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().status).to.eql(\"UP\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{user_service_url}}/actuator/health",
+              "host": [
+                "{{user_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Account Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{account_service_url}}/actuator/health",
+              "host": [
+                "{{account_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Fraud Detection Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{fraud_service_url}}/actuator/health",
+              "host": [
+                "{{fraud_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Transaction Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{transaction_service_url}}/actuator/health",
+              "host": [
+                "{{transaction_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{payment_service_url}}/actuator/health",
+              "host": [
+                "{{payment_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Notification Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{notification_service_url}}/actuator/health",
+              "host": [
+                "{{notification_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Help Desk Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              }
+            ],
+            "url": {
+              "raw": "{{helpdesk_service_url}}/actuator/health",
+              "host": [
+                "{{helpdesk_service_url}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Fallback - User Service",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/fallback/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fallback",
+                "user"
+              ]
+            },
+            "description": "Gateway circuit breaker fallback endpoint (returns 503 RFC 7807 ProblemDetail)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 503 Service Unavailable\", function () {",
+                  "    pm.response.to.have.status(503);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Session Cleanup (Run Last)",
+      "description": "Revokes the active JWT access token in Redis blacklist. Placed last so Postman Collection Runner can run all protected requests before logging out.",
+      "item": [
+        {
+          "name": "Logout & Revoke Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}",
+                "description": "Active Bearer JWT to revoke"
+              },
+              {
+                "key": "X-API-Version",
+                "value": "{{api_version}}",
+                "description": "API version header (v1)"
+              },
+              {
+                "key": "X-Correlation-Id",
+                "value": "{{$guid}}",
+                "description": "Distributed tracing correlation UUID"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Protected endpoint. Adds the active JWT to the Redis revocation blacklist and clears {{jwt_token}}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 No Content\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "pm.collectionVariables.set(\"jwt_token\", \"\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

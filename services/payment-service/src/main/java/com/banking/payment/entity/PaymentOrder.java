@@ -42,8 +42,8 @@ public class PaymentOrder {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(nullable = false, length = 20)
-    private String customerAccountNo;
+    @Column(name = "customer_account_no", nullable = false)
+    private Long customerAccountNo;
 
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal amount;

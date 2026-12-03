@@ -88,7 +88,7 @@ public class TransactionGrpcClient {
     @Retry(name = "transactionService")
     @TimeLimiter(name = "transactionService")
     public CompletableFuture<AccountDetail.PaginatedTransactionHistory> getTransactionHistory
-            (UUID userId, String accountNo, int page, int size) {
+            (UUID userId, Long accountNo, int page, int size) {
         final String inboundAuth = ServiceAuthRestClientInterceptor.resolveInboundAuthorization();
         return CompletableFuture.supplyAsync(() -> ServiceAuthGrpcClientInterceptor.runWithCapturedAuthorization(inboundAuth, () -> {
             GetUserTransactionHistoryRequest request = GetUserTransactionHistoryRequest.newBuilder()
@@ -169,7 +169,7 @@ public class TransactionGrpcClient {
         );
     }
 
-    private CompletableFuture<AccountDetail.PaginatedTransactionHistory> getTransactionHistoryFallback(UUID userId, String accountNo, int page, int size, Exception ex) {
+    private CompletableFuture<AccountDetail.PaginatedTransactionHistory> getTransactionHistoryFallback(UUID userId, Long accountNo, int page, int size, Exception ex) {
         log.warn("Circuit breaker fallback for getTransactionHistory: userId={}, accountNo={}, error={}", userId, accountNo, ex.getMessage());
         return CompletableFuture.completedFuture(
                 AccountDetail.PaginatedTransactionHistory.empty(page, size)

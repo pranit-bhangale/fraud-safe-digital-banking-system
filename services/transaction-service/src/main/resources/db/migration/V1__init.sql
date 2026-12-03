@@ -6,8 +6,8 @@ CREATE TABLE IF NOT EXISTS transactions
     id                  UUID                     NOT NULL,
     user_id             UUID                     NOT NULL,
     reference_no        VARCHAR(50)              NOT NULL,
-    account_no          VARCHAR(50)              NOT NULL,
-    receiver_account_no VARCHAR(50),
+    account_no          BIGINT                   NOT NULL,
+    receiver_account_no BIGINT,
     transaction_type    VARCHAR(20)              NOT NULL,
     status              VARCHAR(30)              NOT NULL DEFAULT 'INITIATED',
     account_type        VARCHAR(20)              DEFAULT 'SAVINGS',
@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS transactions
 
     CONSTRAINT ck_transactions_reference_no_not_blank
         CHECK (length(btrim(reference_no)) > 0),
+
+    CONSTRAINT ck_transactions_account_no_14_digits
+        CHECK (account_no BETWEEN 10000000000000 AND 99999999999999),
+
+    CONSTRAINT ck_transactions_receiver_account_no_14_digits
+        CHECK (receiver_account_no IS NULL OR receiver_account_no BETWEEN 10000000000000 AND 99999999999999),
 
     CONSTRAINT ck_transactions_type
         CHECK (transaction_type IN (

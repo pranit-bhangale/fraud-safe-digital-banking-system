@@ -13,11 +13,11 @@ import org.springframework.web.service.annotation.PostExchange;
 public interface AccountClient {
 
     @GetExchange("/{accountNo}")
-    AccountDto getAccount(@PathVariable("accountNo") String accountNo);
+    AccountDto getAccount(@PathVariable("accountNo") Long accountNo);
 
     @PostExchange("/{accountNo}/balance/debit")
     BalanceOperationResponse debitBalance(
-            @PathVariable("accountNo") String accountNo,
+            @PathVariable("accountNo") Long accountNo,
             @RequestBody BalanceOperationRequest request
     );
 }

@@ -15,7 +15,7 @@ public record BalanceOperationResponse(
         boolean success,
         UUID transactionId,
         UUID sagaId,
-        String accountNo,
+        Long accountNo,
         BigDecimal newBalance,
         String message
 ) {
@@ -23,7 +23,7 @@ public record BalanceOperationResponse(
     public static BalanceOperationResponse success(
             UUID transactionId,
             UUID sagaId,
-            String accountNo,
+            Long accountNo,
             BigDecimal newBalance,
             String message
     ) {
@@ -40,7 +40,7 @@ public record BalanceOperationResponse(
     public static BalanceOperationResponse failure(
             UUID transactionId,
             UUID sagaId,
-            String accountNo,
+            Long accountNo,
             BigDecimal currentBalance,
             String message
     ) {

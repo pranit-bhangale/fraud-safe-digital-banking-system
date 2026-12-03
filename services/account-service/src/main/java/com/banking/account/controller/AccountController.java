@@ -2,6 +2,7 @@ package com.banking.account.controller;
 
 import com.banking.account.dto.AccountCreationRequest;
 import com.banking.account.dto.AccountDetail;
+import com.banking.account.dto.AccountStatusResponse;
 import com.banking.account.dto.BalanceOperationRequest;
 import com.banking.account.dto.BalanceOperationResponse;
 import com.banking.account.service.AccountService;
@@ -41,12 +42,12 @@ public class AccountController {
     @PreAuthorize("hasAnyRole('CUSTOMER', 'MANAGER', 'ADMIN')")
     @Operation(summary = "Create New Bank Account", description = "Creates a new SAVING, CURRENT, BUSINESS, SALARY, or FIXED_DEPOSIT bank account for a validated customer.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Account created successfully", content = @Content(schema = @Schema(example = "{\"success\":true,\"message\":\"Account Created Successfully.\",\"accountNo\":\"ACC-1234567890\"}"))),
+            @ApiResponse(responseCode = "201", description = "Account created successfully", content = @Content(schema = @Schema(example = "{\"success\":true,\"message\":\"Account Created Successfully.\",\"accountNo\":10000000000001}"))),
             @ApiResponse(responseCode = "400", description = "Initial balance below minimum required or invalid type", content = @Content),
             @ApiResponse(responseCode = "404", description = "User ID does not exist in User Service", content = @Content)
     })
     public ResponseEntity<Map<String, Object>> createNewAccount(@Valid @RequestBody AccountCreationRequest request) {
-        String accountNo = this.accountService.createNewAccount(request);
+        Long accountNo = this.accountService.createNewAccount(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "success", true,
                 "message", "Account Created Successfully.",
@@ -62,14 +63,56 @@ public class AccountController {
             @ApiResponse(responseCode = "404", description = "Account number not found", content = @Content)
     })
     public ResponseEntity<AccountDetail> getAccountDetail(
-            @Parameter(description = "Account number (e.g. ACC-1234567890)", required = true)
-            @PathVariable String accountNo,
+            @Parameter(description = "14-digit numeric account number (e.g. 10000000000001)", required = true)
+            @PathVariable Long accountNo,
             @Parameter(description = "Page number (0-indexed)")
             @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Page size")
             @RequestParam(defaultValue = "20") int size
     ) {
         return ResponseEntity.ok(this.accountService.fetchAccountDetail(accountNo, page, size));
+    }
+
+    @GetMapping(value = "/{accountNo}/status", version = "v1")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or @internalSecurityEvaluator.isInternalRequest()")
+    @Operation(summary = "Get Account Operational Status (Internal)", description = "Lightweight check returning account type and operational status without exposing customer demographics or balances.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Account status found", content = @Content(schema = @Schema(implementation = AccountStatusResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Account number not found", content = @Content)
+    })
+    public ResponseEntity<AccountStatusResponse> getAccountStatus(
+            @Parameter(description = "14-digit numeric account number (e.g. 10000000000001)", required = true)
+            @PathVariable Long accountNo
+    ) {
+        return ResponseEntity.ok(this.accountService.fetchAccountStatus(accountNo));
+    }
+
+    @PostMapping(value = "/{accountNo}/balance/reserve", version = "v1")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or @internalSecurityEvaluator.isInternalRequest()")
+    @Operation(summary = "Reserve Balance (Saga Hold)", description = "Places a temporary hold on available account funds prior to fraud evaluation.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Reservation processed", content = @Content(schema = @Schema(implementation = BalanceOperationResponse.class)))
+    })
+    public ResponseEntity<BalanceOperationResponse> reserveBalance(
+            @Parameter(description = "14-digit numeric account number", required = true)
+            @PathVariable Long accountNo,
+            @Valid @RequestBody BalanceOperationRequest request
+    ) {
+        return ResponseEntity.ok(this.accountService.reserveBalance(accountNo, request));
+    }
+
+    @PostMapping(value = "/{accountNo}/balance/release", version = "v1")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER') or @internalSecurityEvaluator.isInternalRequest()")
+    @Operation(summary = "Release Reserved Balance (Saga Compensation)", description = "Releases held funds when a transaction is rejected, fails, or times out.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Reservation released", content = @Content(schema = @Schema(implementation = BalanceOperationResponse.class)))
+    })
+    public ResponseEntity<BalanceOperationResponse> releaseBalance(
+            @Parameter(description = "14-digit numeric account number", required = true)
+            @PathVariable Long accountNo,
+            @Valid @RequestBody BalanceOperationRequest request
+    ) {
+        return ResponseEntity.ok(this.accountService.releaseBalance(accountNo, request));
     }
 
     @PostMapping(value = "/{accountNo}/balance/debit", version = "v1")
@@ -79,8 +122,8 @@ public class AccountController {
             @ApiResponse(responseCode = "200", description = "Account debited", content = @Content(schema = @Schema(implementation = BalanceOperationResponse.class)))
     })
     public ResponseEntity<BalanceOperationResponse> debitBalance(
-            @Parameter(description = "Account number", required = true)
-            @PathVariable String accountNo,
+            @Parameter(description = "14-digit numeric account number", required = true)
+            @PathVariable Long accountNo,
             @Valid @RequestBody BalanceOperationRequest request
     ) {
         return ResponseEntity.ok(this.accountService.debitBalance(accountNo, request));
@@ -93,8 +136,8 @@ public class AccountController {
             @ApiResponse(responseCode = "200", description = "Account credited", content = @Content(schema = @Schema(implementation = BalanceOperationResponse.class)))
     })
     public ResponseEntity<BalanceOperationResponse> creditBalance(
-            @Parameter(description = "Account number", required = true)
-            @PathVariable String accountNo,
+            @Parameter(description = "14-digit numeric account number", required = true)
+            @PathVariable Long accountNo,
             @Valid @RequestBody BalanceOperationRequest request
     ) {
         return ResponseEntity.ok(this.accountService.creditBalance(accountNo, request));

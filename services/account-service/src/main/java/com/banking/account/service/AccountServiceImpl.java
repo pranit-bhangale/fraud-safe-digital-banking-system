@@ -4,6 +4,7 @@ import com.banking.account.client.TransactionGrpcClient;
 import com.banking.account.client.UserClient;
 import com.banking.account.dto.AccountCreationRequest;
 import com.banking.account.dto.AccountDetail;
+import com.banking.account.dto.AccountStatusResponse;
 import com.banking.account.dto.BalanceOperationRequest;
 import com.banking.account.dto.BalanceOperationResponse;
 import com.banking.account.entity.Account;
@@ -40,6 +41,8 @@ import java.util.concurrent.CompletionException;
 public class AccountServiceImpl implements AccountService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final long ACCOUNT_NUMBER_MIN = 10_000_000_000_000L;
+    private static final long ACCOUNT_NUMBER_BOUND = 100_000_000_000_000L;
     private final AccountRepository repository;
     private final UserClient userClient;
     private final TransactionGrpcClient transactionGrpcClient;
@@ -48,7 +51,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
-    public String createNewAccount(AccountCreationRequest request) {
+    public Long createNewAccount(AccountCreationRequest request) {
         UUID userId = SecurityContext.getUserIdFromSecurityContext();
         if (userId == null) {
             throw new AccountException("Authenticated user ID not found in security context",
@@ -73,8 +76,8 @@ public class AccountServiceImpl implements AccountService {
             throw new ResourceNotFoundException("User not found: " + userId);
         }
 
-        // Edge case 3: Collision-safe unique account number generation with retry loop
-        String accountNo = generateUniqueAccountNumber();
+        // Edge case 3: Collision-safe unique 14-digit numeric account number generation with retry loop
+        Long accountNo = generateUniqueAccountNumber();
 
         // Edge case 4: Account initially created in PENDING status until initial opening ledger transaction is recorded
         Account account = Account.builder()
@@ -109,9 +112,9 @@ public class AccountServiceImpl implements AccountService {
         return account.getAccountNo();
     }
 
-    private String generateUniqueAccountNumber() {
+    private Long generateUniqueAccountNumber() {
         for (int attempt = 1; attempt <= 5; attempt++) {
-            String candidate = generateAccountNumber();
+            Long candidate = generateAccountNumber();
             if (!this.repository.existsByAccountNo(candidate)) {
                 return candidate;
             }
@@ -121,16 +124,13 @@ public class AccountServiceImpl implements AccountService {
                 HttpStatus.INTERNAL_SERVER_ERROR, "ACCOUNT_GENERATION_FAILED");
     }
 
-    public static String generateAccountNumber() {
-        int length = RANDOM.nextInt(12, 17);
-        long min = (long) Math.pow(10, length - 1);
-        long max = (long) Math.pow(10, length);
-        return String.valueOf(RANDOM.nextLong(min, max));
+    public static Long generateAccountNumber() {
+        return RANDOM.nextLong(ACCOUNT_NUMBER_MIN, ACCOUNT_NUMBER_BOUND);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class, readOnly = true)
-    public AccountDetail fetchAccountDetail(String accountNo, int page, int size) {
+    public AccountDetail fetchAccountDetail(Long accountNo, int page, int size) {
         Account account = this.repository.findByAccountNo(accountNo)
                 .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountNo));
 
@@ -163,9 +163,27 @@ public class AccountServiceImpl implements AccountService {
                         .type(account.getAccountType())
                         .status(account.getAccountStatus())
                         .balance(account.getBalance())
+                        .reservedBalance(account.getReservedBalance())
+                        .availableBalance(account.getAvailableBalance())
+                        .dailyTransferLimit(account.getAccountType() != null
+                                ? account.getAccountType().getDailyTransferLimit()
+                                : null)
                         .history(history)
                         .build())
                 .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AccountStatusResponse fetchAccountStatus(Long accountNo) {
+        Account account = this.repository.findByAccountNo(accountNo)
+                .orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountNo));
+        return new AccountStatusResponse(
+                account.getAccountNo(),
+                account.getAccountType(),
+                account.getAccountStatus(),
+                account.getAccountType() != null ? account.getAccountType().getDailyTransferLimit() : null
+        );
     }
 
     private boolean hasPrivilegedOrInternalReadAccess() {
@@ -177,18 +195,32 @@ public class AccountServiceImpl implements AccountService {
     @Override
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     @Retryable(retryFor = {OptimisticLockingFailureException.class, OptimisticLockException.class}, maxAttempts = 3, backoff = @Backoff(delay = 50))
-    public BalanceOperationResponse debitBalance(String accountNo, BalanceOperationRequest request) {
+    public BalanceOperationResponse reserveBalance(Long accountNo, BalanceOperationRequest request) {
+        return executeBalanceOperation(accountNo, request, BalanceOperationType.RESERVE);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
+    @Retryable(retryFor = {OptimisticLockingFailureException.class, OptimisticLockException.class}, maxAttempts = 3, backoff = @Backoff(delay = 50))
+    public BalanceOperationResponse releaseBalance(Long accountNo, BalanceOperationRequest request) {
+        return executeBalanceOperation(accountNo, request, BalanceOperationType.RELEASE);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
+    @Retryable(retryFor = {OptimisticLockingFailureException.class, OptimisticLockException.class}, maxAttempts = 3, backoff = @Backoff(delay = 50))
+    public BalanceOperationResponse debitBalance(Long accountNo, BalanceOperationRequest request) {
         return executeBalanceOperation(accountNo, request, BalanceOperationType.DEBIT);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     @Retryable(retryFor = {OptimisticLockingFailureException.class, OptimisticLockException.class}, maxAttempts = 3, backoff = @Backoff(delay = 50))
-    public BalanceOperationResponse creditBalance(String accountNo, BalanceOperationRequest request) {
+    public BalanceOperationResponse creditBalance(Long accountNo, BalanceOperationRequest request) {
         return executeBalanceOperation(accountNo, request, BalanceOperationType.CREDIT);
     }
 
-    private BalanceOperationResponse executeBalanceOperation(String accountNo, BalanceOperationRequest request, BalanceOperationType type) {
+    private BalanceOperationResponse executeBalanceOperation(Long accountNo, BalanceOperationRequest request, BalanceOperationType type) {
         String operationType = type.name();
         if (processedTransactionRepository.existsByTransactionIdAndSagaIdAndOperationType(
                 request.transactionId(), request.sagaId(), type)) {
@@ -220,6 +252,23 @@ public class AccountServiceImpl implements AccountService {
         String message;
         try {
             switch (type) {
+                case RESERVE -> {
+                    if (!account.canReserve(request.amount())) {
+                        throw new IllegalStateException("Insufficient available balance to reserve");
+                    }
+                    account.setReservedBalance(account.getReservedBalance().add(request.amount()));
+                    message = "Balance reserved";
+                }
+                case RELEASE -> {
+                    BigDecimal currentReserved = account.getReservedBalance() != null
+                            ? account.getReservedBalance()
+                            : BigDecimal.ZERO;
+                    BigDecimal releaseAmount = currentReserved.min(request.amount());
+                    account.setReservedBalance(currentReserved.subtract(releaseAmount));
+                    message = releaseAmount.compareTo(BigDecimal.ZERO) > 0
+                            ? "Reserved balance released"
+                            : "No reserved balance to release";
+                }
                 case DEBIT -> {
                     if (account.getReservedBalance().compareTo(request.amount()) >= 0) {
                         account.setBalance(account.getBalance().subtract(request.amount()));
@@ -246,9 +295,13 @@ public class AccountServiceImpl implements AccountService {
 
             recordProcessedTransaction(request, accountNo, type, "SUCCESS", message, actorUserId);
 
+            BigDecimal reportedBalance = (type == BalanceOperationType.RESERVE || type == BalanceOperationType.RELEASE)
+                    ? saved.getAvailableBalance()
+                    : saved.getBalance();
+
             return BalanceOperationResponse.success(
                     request.transactionId(), request.sagaId(), accountNo,
-                    saved.getBalance(), message);
+                    reportedBalance, message);
 
         } catch (Exception e) {
             log.warn("Balance operation {} failed: txnId={}, sagaId={}, error={}",
@@ -262,7 +315,7 @@ public class AccountServiceImpl implements AccountService {
         return contextUserId != null ? contextUserId : fallbackUserId;
     }
 
-    private BalanceOperationResponse recordAndReturnFailure(BalanceOperationRequest request, String accountNo,
+    private BalanceOperationResponse recordAndReturnFailure(BalanceOperationRequest request, Long accountNo,
                                                             BalanceOperationType operationType, BigDecimal balance,
                                                             String message, UUID userId) {
         recordProcessedTransaction(request, accountNo, operationType, "FAILURE", message, userId);
@@ -270,7 +323,7 @@ public class AccountServiceImpl implements AccountService {
                 request.transactionId(), request.sagaId(), accountNo, balance, message);
     }
 
-    private void recordProcessedTransaction(BalanceOperationRequest request, String accountNo,
+    private void recordProcessedTransaction(BalanceOperationRequest request, Long accountNo,
                                             BalanceOperationType operationType, String resultStatus, String message,
                                             UUID userId) {
         ProcessedTransaction processed = ProcessedTransaction.builder()

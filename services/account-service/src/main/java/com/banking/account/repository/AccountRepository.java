@@ -11,9 +11,9 @@ import java.util.UUID;
 @Repository
 public interface AccountRepository extends JpaRepository<Account, UUID> {
     
-    Optional<Account> findByAccountNo(String accountNo);
+    Optional<Account> findByAccountNo(Long accountNo);
 
-    boolean existsByAccountNo(String accountNo);
+    boolean existsByAccountNo(Long accountNo);
 
     boolean existsByUserIdAndAccountType(UUID userId, AccountType accountType);
 }

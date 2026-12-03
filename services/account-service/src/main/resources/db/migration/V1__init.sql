@@ -27,7 +27,7 @@ ON CONFLICT (type_code) DO NOTHING;
 CREATE TABLE IF NOT EXISTS accounts
 (
     id               UUID                     NOT NULL,
-    account_no       VARCHAR(20)              NOT NULL,
+    account_no       BIGINT                   NOT NULL,
     user_id          UUID                     NOT NULL,
     account_type     VARCHAR(20)              NOT NULL,
     account_status   VARCHAR(20)              NOT NULL,
@@ -50,8 +50,8 @@ CREATE TABLE IF NOT EXISTS accounts
     CONSTRAINT fk_accounts_account_type
         FOREIGN KEY (account_type) REFERENCES account_types (type_code),
 
-    CONSTRAINT ck_accounts_account_no_not_blank
-        CHECK (length(btrim(account_no)) > 0),
+    CONSTRAINT ck_accounts_account_no_14_digits
+        CHECK (account_no BETWEEN 10000000000000 AND 99999999999999),
 
     CONSTRAINT ck_accounts_account_type
         CHECK (account_type IN (
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS processed_transactions
     transaction_id   UUID                     NOT NULL,
     saga_id          UUID                     NOT NULL,
     user_id          UUID                     NOT NULL,
-    account_no       VARCHAR(20)              NOT NULL,
+    account_no       BIGINT                   NOT NULL,
     operation_type   VARCHAR(20)              NOT NULL,
     amount           NUMERIC(19, 2),
     result_status    VARCHAR(20)              NOT NULL,

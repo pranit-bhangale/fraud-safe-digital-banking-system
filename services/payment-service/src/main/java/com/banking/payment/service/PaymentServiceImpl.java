@@ -5,7 +5,6 @@ import com.banking.payment.client.AccountDto;
 import com.banking.payment.dto.CreatePaymentOrderRequest;
 import com.banking.payment.dto.PaymentOrderResponse;
 import com.banking.payment.entity.PaymentOrder;
-import com.banking.payment.exception.DuplicateIdempotencyException;
 import com.banking.payment.exception.InvalidPaymentOrderException;
 import com.banking.payment.exception.PaymentNotFoundException;
 import com.banking.payment.exception.PaymentProcessingException;
@@ -49,21 +48,6 @@ public class PaymentServiceImpl implements PaymentService {
         log.info("Creating payment order: userId={}, merchantId={}, amount={}, customerAccount={}",
                 userId, request.merchantId(), request.amount(), request.customerAccountNo());
 
-        var existing = orderRepository.findByIdempotencyKey(request.idempotencyKey());
-        if (existing.isPresent()) {
-            PaymentOrder existingOrder = existing.get();
-            enforceOrderOwnership(existingOrder, false);
-            if (!existingOrder.getMerchantId().equals(request.merchantId()) ||
-                    existingOrder.getAmount().compareTo(request.amount()) != 0) {
-                log.warn("Idempotency conflict: key={}, existing merchant={}, request merchant={}",
-                        request.idempotencyKey(), existingOrder.getMerchantId(), request.merchantId());
-                throw new DuplicateIdempotencyException("Idempotency key collision with differing order payload: " + request.idempotencyKey());
-            }
-            log.info("Idempotent replay for payment order: key={}, orderRef={}",
-                    request.idempotencyKey(), existingOrder.getOrderReference());
-            return mapToResponse(existingOrder);
-        }
-
         verifyCustomerAccountOwnership(request.customerAccountNo(), userId);
 
         String orderReference = "ORD-" + System.currentTimeMillis() + "-" +
@@ -77,7 +61,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .amount(request.amount())
                 .currency(request.currency())
                 .status(PaymentStatus.CREATED)
-                .idempotencyKey(request.idempotencyKey())
+                .idempotencyKey(UUID.randomUUID().toString())
                 .build();
 
         order = orderRepository.save(order);
@@ -154,7 +138,7 @@ public class PaymentServiceImpl implements PaymentService {
         return mapToResponse(order);
     }
 
-    private void verifyCustomerAccountOwnership(String accountNo, UUID userId) {
+    private void verifyCustomerAccountOwnership(Long accountNo, UUID userId) {
         AccountDto account;
         try {
             account = accountClient.getAccount(accountNo);

@@ -49,8 +49,8 @@ public record AccountDetail(
             @Schema(description = "Account owner UUID", example = "550e8400-e29b-41d4-a716-446655440000")
             UUID userId,
 
-            @Schema(description = "Public banking account number", example = "ACC-1234567890")
-            String accountNo,
+            @Schema(description = "Public 14-digit banking account number", example = "10000000000001")
+            Long accountNo,
 
             @Schema(description = "Account type", example = "CHECKING")
             AccountType type,
@@ -60,6 +60,15 @@ public record AccountDetail(
 
             @Schema(description = "Current account balance", example = "1000.00")
             BigDecimal balance,
+
+            @Schema(description = "Balance reserved for in-flight transactions", example = "0.00")
+            BigDecimal reservedBalance,
+
+            @Schema(description = "Available balance (balance minus reservedBalance)", example = "1000.00")
+            BigDecimal availableBalance,
+
+            @Schema(description = "Configured daily outgoing transfer limit for the account type", example = "25000.00")
+            BigDecimal dailyTransferLimit,
 
             @Schema(description = "Paginated transaction history")
             PaginatedTransactionHistory history

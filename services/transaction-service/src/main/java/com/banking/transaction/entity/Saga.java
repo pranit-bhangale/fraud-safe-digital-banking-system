@@ -74,11 +74,11 @@ public class Saga extends Auditable {
         return transaction != null ? transaction.getReferenceNo() : null;
     }
 
-    public String getSenderAccountNo() {
+    public Long getSenderAccountNo() {
         return transaction != null ? transaction.getAccountNo() : null;
     }
 
-    public String getReceiverAccountNo() {
+    public Long getReceiverAccountNo() {
         return transaction != null ? transaction.getReceiverAccountNo() : null;
     }
 

@@ -35,8 +35,8 @@ public class Account extends Auditable {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 20)
-    private String accountNo;
+    @Column(name = "account_no", nullable = false, unique = true)
+    private Long accountNo;
 
     @Column(nullable = false)
     private UUID userId;

@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS payment_orders
     order_reference     VARCHAR(64)              NOT NULL,
     merchant_id         UUID                     NOT NULL,
     user_id             UUID                     NOT NULL,
-    customer_account_no VARCHAR(20)              NOT NULL,
+    customer_account_no BIGINT                   NOT NULL,
     amount              NUMERIC(19, 2)           NOT NULL,
     currency            VARCHAR(3)               NOT NULL DEFAULT 'USD',
     status              VARCHAR(30)              NOT NULL,
@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS payment_orders
     CONSTRAINT pk_payment_orders PRIMARY KEY (id),
     CONSTRAINT uq_payment_orders_reference UNIQUE (order_reference),
     CONSTRAINT uq_payment_orders_idempotency UNIQUE (idempotency_key),
+    CONSTRAINT ck_payment_orders_customer_account_no CHECK (customer_account_no BETWEEN 10000000000000 AND 99999999999999),
     CONSTRAINT ck_payment_orders_amount CHECK (amount > 0),
     CONSTRAINT ck_payment_orders_status CHECK (status IN (
         'CREATED', 'FRAUD_CHECK', 'PROCESSING', 'COMPLETED', 'DECLINED_FRAUD', 'FAILED'

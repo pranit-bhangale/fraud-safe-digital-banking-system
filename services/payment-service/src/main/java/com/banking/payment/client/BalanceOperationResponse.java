@@ -13,7 +13,7 @@ public record BalanceOperationResponse(
         boolean success,
         UUID transactionId,
         UUID sagaId,
-        String accountNo,
+        Long accountNo,
         BigDecimal newBalance,
         String message
 ) {

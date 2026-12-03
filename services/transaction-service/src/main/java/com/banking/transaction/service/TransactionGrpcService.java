@@ -62,8 +62,8 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             if (!request.hasTransactionDate()) {
                 throw new IllegalArgumentException("transaction_date is required");
             }
-            if (request.getAccountNo().isBlank()) {
-                throw new IllegalArgumentException("account_no is required");
+            if (request.getAccountNo() <= 0) {
+                throw new IllegalArgumentException("account_no must be positive");
             }
             BigDecimal balance = new BigDecimal(request.getBalance());
             if (balance.signum() < 0) {
@@ -94,8 +94,8 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             GetUserTransactionHistoryRequest request,
             StreamObserver<GetUserTransactionHistoryResponse> observer) {
         try {
-            if (request.getAccountNo().isBlank()) {
-                throw new IllegalArgumentException("account_no is required");
+            if (request.getAccountNo() <= 0) {
+                throw new IllegalArgumentException("account_no must be positive");
             }
             UUID userUuid = null;
             if (request.getUserId() != null && !request.getUserId().isBlank()) {
@@ -130,7 +130,7 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
 
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public Transaction createInitialTransaction(
-            UUID userId, String accountNo,
+            UUID userId, Long accountNo,
             String accountType, BigDecimal balance,
             String description, Instant date
     ) {
@@ -150,16 +150,10 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
     }
 
     @Transactional(readOnly = true)
-    public Page<Transaction> getHistory(UUID userId, String accountNo, int page, int size) {
+    public Page<Transaction> getHistory(UUID userId, Long accountNo, int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        if (userId != null) {
-            return repository.findByUserIdAndAccountNoOrderByTransactionDateDesc
-                    (userId, accountNo, PageRequest.of(safePage, safeSize));
-        } else {
-            return repository.findByAccountNoOrderByTransactionDateDesc
-                    (accountNo, PageRequest.of(safePage, safeSize));
-        }
+        return repository.findAccountLedger(accountNo, PageRequest.of(safePage, safeSize));
     }
 
     private String generateReferenceNo() {

@@ -33,23 +33,33 @@ public class OpenApiConfig {
     @Bean
     public OperationCustomizer customizeApiVersionHeader() {
         return (operation, handlerMethod) -> {
-            operation.addParametersItem(
-                    new Parameter()
-                            .name("X-API-Version")
-                            .in("header")
-                            .required(false)
-                            .description("API Version header (e.g. v1). Defaults to 'v1' if omitted.")
-                            .example("v1")
-            );
-            operation.addParametersItem(
-                    new Parameter()
-                            .name("X-Correlation-Id")
-                            .in("header")
-                            .required(false)
-                            .description("Distributed tracing UUID correlation header.")
-                            .example("550e8400-e29b-41d4-a716-446655440000")
-            );
+            if (!hasHeaderParameter(operation, "X-API-Version")) {
+                operation.addParametersItem(
+                        new Parameter()
+                                .name("X-API-Version")
+                                .in("header")
+                                .required(false)
+                                .description("API Version header (e.g. v1). Defaults to 'v1' if omitted.")
+                                .example("v1")
+                );
+            }
+            if (!hasHeaderParameter(operation, "X-Correlation-Id")) {
+                operation.addParametersItem(
+                        new Parameter()
+                                .name("X-Correlation-Id")
+                                .in("header")
+                                .required(false)
+                                .description("Distributed tracing UUID correlation header.")
+                                .example("550e8400-e29b-41d4-a716-446655440000")
+                );
+            }
             return operation;
         };
+    }
+
+    private boolean hasHeaderParameter(io.swagger.v3.oas.models.Operation operation, String headerName) {
+        return operation.getParameters() != null && operation.getParameters().stream()
+                .anyMatch(p -> "header".equalsIgnoreCase(p.getIn())
+                        && headerName.equalsIgnoreCase(p.getName()));
     }
 }

@@ -24,8 +24,18 @@ public record Event(
             String senderAccountNo,
             String receiverAccountNo,
             BigDecimal amount,
-            String accountType
+            String accountType,
+            String transactionType
     ) {
+        public PaymentRequest(
+                String txnId,
+                String senderAccountNo,
+                String receiverAccountNo,
+                BigDecimal amount,
+                String accountType
+        ) {
+            this(txnId, senderAccountNo, receiverAccountNo, amount, accountType, null);
+        }
     }
 
     @Builder

@@ -20,8 +20,8 @@ public record BalanceOperationResponse(
         @Schema(description = "Saga UUID", example = "770e8400-e29b-41d4-a716-446655440002")
         UUID sagaId,
 
-        @Schema(description = "Target account number", example = "ACC-1234567890")
-        String accountNo,
+        @Schema(description = "Target 14-digit account number", example = "10000000000001")
+        Long accountNo,
 
         @Schema(description = "Account balance after operation", example = "750.00")
         BigDecimal newBalance,
@@ -30,7 +30,7 @@ public record BalanceOperationResponse(
         String message
 ) {
     public static BalanceOperationResponse success(
-            UUID transactionId, UUID sagaId, String accountNo,
+            UUID transactionId, UUID sagaId, Long accountNo,
             BigDecimal newBalance, String message) {
         return BalanceOperationResponse.builder()
                 .success(true)
@@ -43,7 +43,7 @@ public record BalanceOperationResponse(
     }
 
     public static BalanceOperationResponse failure(
-            UUID transactionId, UUID sagaId, String accountNo,
+            UUID transactionId, UUID sagaId, Long accountNo,
             BigDecimal currentBalance, String message) {
         return BalanceOperationResponse.builder()
                 .success(false)

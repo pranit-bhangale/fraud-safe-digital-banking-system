@@ -15,17 +15,32 @@ import org.springframework.web.service.annotation.PostExchange;
 public interface AccountClient {
 
     @GetExchange("/{accountNo}")
-    AccountDto getAccount(@PathVariable("accountNo") String accountNo);
+    AccountDto getAccount(@PathVariable("accountNo") Long accountNo);
+
+    @GetExchange("/{accountNo}/status")
+    AccountDto.AccountInformationDto getAccountStatus(@PathVariable("accountNo") Long accountNo);
+
+    @PostExchange("/{accountNo}/balance/reserve")
+    BalanceOperationResponse reserveBalance(
+            @PathVariable("accountNo") Long accountNo,
+            @RequestBody BalanceOperationRequest request
+    );
+
+    @PostExchange("/{accountNo}/balance/release")
+    BalanceOperationResponse releaseBalance(
+            @PathVariable("accountNo") Long accountNo,
+            @RequestBody BalanceOperationRequest request
+    );
 
     @PostExchange("/{accountNo}/balance/debit")
     BalanceOperationResponse debitBalance(
-            @PathVariable("accountNo") String accountNo,
+            @PathVariable("accountNo") Long accountNo,
             @RequestBody BalanceOperationRequest request
     );
 
     @PostExchange("/{accountNo}/balance/credit")
     BalanceOperationResponse creditBalance(
-            @PathVariable("accountNo") String accountNo,
+            @PathVariable("accountNo") Long accountNo,
             @RequestBody BalanceOperationRequest request
     );
 }
