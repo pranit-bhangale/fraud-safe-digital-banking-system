@@ -1,7 +1,7 @@
 """Unit tests for Compose YAML service metadata parsing."""
 
-from compose_pilot.core.compose import ComposeManager
-from compose_pilot.models import ProjectConfig
+from core.compose import ComposeManager
+from models import ProjectConfig
 
 
 def test_compose_yaml_parsing():
@@ -53,6 +53,6 @@ def test_check_prerequisites_without_env_file(tmp_path):
     mgr = ComposeManager(cfg)
 
     # Should not raise ConfigurationError when env_file is None
-    with patch("compose_pilot.core.compose.run_command") as mock_run:
+    with patch("core.compose.run_command") as mock_run:
         mock_run.return_value = MagicMock(returncode=0)
         mgr.check_prerequisites(check_daemon=True)

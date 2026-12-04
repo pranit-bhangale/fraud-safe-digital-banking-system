@@ -1,6 +1,6 @@
 package com.banking.transaction.entity;
 
-import com.banking.transaction.saga.SagaState;
+import com.banking.transaction.model.SagaState;
 import com.banking.utility.audit.Auditable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,12 +15,12 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -74,11 +74,11 @@ public class Saga extends Auditable {
         return transaction != null ? transaction.getReferenceNo() : null;
     }
 
-    public String getSenderAccountNo() {
+    public Long getSenderAccountNo() {
         return transaction != null ? transaction.getAccountNo() : null;
     }
 
-    public String getReceiverAccountNo() {
+    public Long getReceiverAccountNo() {
         return transaction != null ? transaction.getReceiverAccountNo() : null;
     }
 
@@ -86,7 +86,7 @@ public class Saga extends Auditable {
         return transaction != null && transaction.getType() != null ? transaction.getType().name() : null;
     }
 
-    public java.math.BigDecimal getAmount() {
+    public BigDecimal getAmount() {
         return transaction != null ? transaction.getAmount() : null;
     }
 

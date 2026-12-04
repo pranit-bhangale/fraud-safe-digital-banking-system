@@ -3,8 +3,8 @@
 from unittest.mock import MagicMock, patch
 import subprocess
 
-from compose_pilot.core.health import HealthMonitor
-from compose_pilot.models import ProjectConfig, ServiceState
+from core.health import HealthMonitor
+from models import ProjectConfig, ServiceState
 
 
 def test_health_evaluation_healthy():
@@ -14,7 +14,7 @@ def test_health_evaluation_healthy():
 
     monitor = HealthMonitor(cfg, compose_mock)
 
-    with patch("compose_pilot.core.health.run_command") as mock_run:
+    with patch("core.health.run_command") as mock_run:
         mock_run.return_value = subprocess.CompletedProcess(
             args=[], returncode=0, stdout="running|healthy|0\n"
         )
@@ -32,7 +32,7 @@ def test_health_evaluation_unhealthy():
 
     monitor = HealthMonitor(cfg, compose_mock)
 
-    with patch("compose_pilot.core.health.run_command") as mock_run:
+    with patch("core.health.run_command") as mock_run:
         mock_run.return_value = subprocess.CompletedProcess(
             args=[], returncode=0, stdout="running|unhealthy|0\n"
         )
@@ -48,7 +48,7 @@ def test_health_evaluation_failed_exit():
 
     monitor = HealthMonitor(cfg, compose_mock)
 
-    with patch("compose_pilot.core.health.run_command") as mock_run:
+    with patch("core.health.run_command") as mock_run:
         mock_run.return_value = subprocess.CompletedProcess(
             args=[], returncode=0, stdout="exited|none|137\n"
         )

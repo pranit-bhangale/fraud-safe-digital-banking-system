@@ -2,6 +2,7 @@ package com.banking.fraud.client;
 
 import com.banking.fraud.exception.KafkaPublishException;
 import com.banking.fraud.util.MaskingUtil;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.stream.function.StreamBridge;
@@ -14,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Lightweight, centralized Kafka client for publishing events.
@@ -28,6 +31,14 @@ public class KafkaClient {
     private static final String SERVICE_NAME = "fraud-detection";
 
     private final StreamBridge streamBridge;
+    private final ExecutorService asyncPublisherExecutor = Executors.newThreadPerTaskExecutor(
+            Thread.ofVirtual().name("kafka-pub-", 0).factory()
+    );
+
+    @PreDestroy
+    void shutdown() {
+        this.asyncPublisherExecutor.close();
+    }
 
     /**
      * Publishes a message asynchronously (fire-and-forget) to the target binding.
@@ -55,7 +66,7 @@ public class KafkaClient {
             } catch (Exception ex) {
                 log.error("Error publishing event: binding: {} key: {}: {}", bindingName, MaskingUtil.maskAccountNo(partitionKey), ex.getMessage());
             }
-        });
+        }, this.asyncPublisherExecutor);
     }
 
     private <T> Message<T> buildMessage(String partitionKey, T payload, Map<String, Object> customHeaders) {

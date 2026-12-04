@@ -7,6 +7,7 @@ import com.banking.transaction.grpc.GetUserTransactionHistoryRequest;
 import com.banking.transaction.grpc.GetUserTransactionHistoryResponse;
 import com.banking.transaction.grpc.TransactionInformation;
 import com.banking.transaction.grpc.TransactionServiceGrpc;
+import com.banking.transaction.model.TransactionStatus;
 import com.banking.transaction.model.TransactionType;
 import com.banking.transaction.repository.TransactionRepository;
 import com.google.protobuf.Timestamp;
@@ -29,19 +30,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TransactionGrpcService extends TransactionServiceGrpc.TransactionServiceImplBase {
 
-    public static final String TYPE_OPENING = "OPENING";
     private static final int MAX_PAGE_SIZE = 200;
     private final TransactionRepository repository;
 
     private static TransactionInformation toProto(Transaction t) {
         return TransactionInformation.newBuilder()
-                .setTransactionId(t.getId().toString())
-                .setReferenceNo(t.getReferenceNo())
-                .setType(String.valueOf(t.getType()))
-                .setAmount(t.getAmount().toPlainString())
-                .setBalanceAfter(t.getBalanceAfter().toPlainString())
+                .setTransactionId(t.getId() == null ? "" : t.getId().toString())
+                .setReferenceNo(t.getReferenceNo() == null ? "" : t.getReferenceNo())
+                .setType(t.getType() == null ? "" : t.getType().name())
+                .setAmount(t.getAmount() == null ? "0.00" : t.getAmount().toPlainString())
+                .setBalanceAfter(t.getBalanceAfter() == null ? "0.00" : t.getBalanceAfter().toPlainString())
                 .setDescription(t.getDescription() == null ? "" : t.getDescription())
-                .setTransactionDate(toTimestamp(t.getTransactionDate()))
+                .setTransactionDate(toTimestamp(t.getTransactionDate() != null ? t.getTransactionDate() : Instant.now()))
                 .build();
     }
 
@@ -62,22 +62,21 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             if (!request.hasTransactionDate()) {
                 throw new IllegalArgumentException("transaction_date is required");
             }
-            if (request.getAccountNo().isBlank()) {
-                throw new IllegalArgumentException("account_no is required");
+            if (request.getAccountNo() <= 0) {
+                throw new IllegalArgumentException("account_no must be positive");
             }
             BigDecimal balance = new BigDecimal(request.getBalance());
             if (balance.signum() < 0) {
                 throw new IllegalArgumentException("balance must not be negative");
             }
-            Transaction txn = createInitialTransaction(
-                    UUID.fromString(request.getUserId()), UUID.fromString(request.getAccountId()),
+            createInitialTransaction(
+                    UUID.fromString(request.getUserId()),
                     request.getAccountNo(), request.getAccountType(),
                     balance, request.getDescription(),
                     toInstant(request.getTransactionDate())
             );
             observer.onNext(CreateInitialTransactionResponse.newBuilder()
                     .setSuccess(true)
-                    .setTransactionId(txn.getId().toString())
                     .setMessage("Initial transaction created")
                     .build());
             observer.onCompleted();
@@ -86,7 +85,7 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             observer.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             log.error("createInitialTransaction failed", e);
-            observer.onError(Status.INTERNAL.withDescription("Failed to create initial transaction").asRuntimeException());
+            observer.onError(Status.INTERNAL.withDescription("Failed to create initial transaction: " + e.getMessage()).asRuntimeException());
         }
     }
 
@@ -95,11 +94,19 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             GetUserTransactionHistoryRequest request,
             StreamObserver<GetUserTransactionHistoryResponse> observer) {
         try {
-            if (request.getAccountNo().isBlank()) {
-                throw new IllegalArgumentException("account_no is required");
+            if (request.getAccountNo() <= 0) {
+                throw new IllegalArgumentException("account_no must be positive");
+            }
+            UUID userUuid = null;
+            if (request.getUserId() != null && !request.getUserId().isBlank()) {
+                try {
+                    userUuid = UUID.fromString(request.getUserId());
+                } catch (IllegalArgumentException e) {
+                    log.warn("Invalid user_id provided: {}", request.getUserId());
+                }
             }
             Page<Transaction> page = getHistory(
-                    UUID.fromString(request.getUserId()), request.getAccountNo(),
+                    userUuid, request.getAccountNo(),
                     request.getPage(), request.getSize()
             );
             GetUserTransactionHistoryResponse.Builder response = GetUserTransactionHistoryResponse.newBuilder()
@@ -117,23 +124,24 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
             observer.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
         } catch (Exception e) {
             log.error("getUserTransactionHistory failed", e);
-            observer.onError(Status.INTERNAL.withDescription("Failed to fetch transaction history").asRuntimeException());
+            observer.onError(Status.INTERNAL.withDescription("Failed to fetch transaction history: " + e.getMessage()).asRuntimeException());
         }
     }
 
     @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public Transaction createInitialTransaction(
-            UUID userId, UUID accountId, String accountNo,
+            UUID userId, Long accountNo,
             String accountType, BigDecimal balance,
             String description, Instant date
     ) {
-        return repository.findFirstByAccountIdAndType(accountId, TYPE_OPENING)
+        return repository.findFirstByAccountNoAndType(accountNo, TransactionType.OPENING)
                 .orElseGet(() -> repository.save(Transaction.builder()
                         .userId(userId)
                         .accountNo(accountNo)
                         .accountType(accountType)
                         .referenceNo(generateReferenceNo())
-                        .type(TransactionType.valueOf(TYPE_OPENING))
+                        .type(TransactionType.OPENING)
+                        .status(TransactionStatus.COMPLETED)
                         .amount(balance)
                         .balanceAfter(balance)
                         .description(description)
@@ -142,11 +150,10 @@ public class TransactionGrpcService extends TransactionServiceGrpc.TransactionSe
     }
 
     @Transactional(readOnly = true)
-    public Page<Transaction> getHistory(UUID userId, String accountNo, int page, int size) {
+    public Page<Transaction> getHistory(UUID userId, Long accountNo, int page, int size) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.clamp(size, 1, MAX_PAGE_SIZE);
-        return repository.findByUserIdAndAccountNoOrderByTransactionDateDesc
-                (userId, accountNo, PageRequest.of(safePage, safeSize));
+        return repository.findAccountLedger(accountNo, PageRequest.of(safePage, safeSize));
     }
 
     private String generateReferenceNo() {

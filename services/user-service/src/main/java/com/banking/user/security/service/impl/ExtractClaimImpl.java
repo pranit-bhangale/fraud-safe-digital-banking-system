@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.security.PublicKey;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -25,8 +26,19 @@ public class ExtractClaimImpl implements ExtractClaim {
     }
 
     @Override
+    public UUID getUserIdFromAccessToken(final Claims claims) {
+        final String subject = claims.getSubject();
+        try {
+            return UUID.fromString(subject);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    @Override
     public String getUsernameFromAccessToken(final Claims claims) {
-        return claims.getSubject();
+        final String username = claims.get("username", String.class);
+        return (username != null && !username.isBlank()) ? username : null;
     }
 
     @Override

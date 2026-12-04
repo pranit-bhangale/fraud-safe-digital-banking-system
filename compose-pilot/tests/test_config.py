@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import pytest
 
-from compose_pilot.config import (
+from config import (
     build_project_config,
     detect_compose_files,
     detect_env_file,
@@ -13,7 +13,7 @@ from compose_pilot.config import (
     detect_target_tags,
     normalize_name,
 )
-from compose_pilot.exceptions import ConfigurationError
+from exceptions import ConfigurationError
 
 
 def test_normalize_name():

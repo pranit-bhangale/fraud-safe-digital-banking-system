@@ -4,7 +4,7 @@ import org.springframework.http.codec.ServerSentEvent;
 import reactor.core.publisher.Flux;
 
 /**
- * High-level contract for the Praya AI chat streaming assistant.
+ * High-level contract for the AI chat streaming assistant.
  */
 public interface AiService {
 

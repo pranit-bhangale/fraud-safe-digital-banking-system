@@ -21,8 +21,6 @@ public record BalanceOperationRequest(
 
         @NotNull(message = "Amount is required")
         @DecimalMin(value = "0.01", message = "Amount must be strictly greater than zero")
-        BigDecimal amount,
-
-        String description
+        BigDecimal amount
 ) {
 }

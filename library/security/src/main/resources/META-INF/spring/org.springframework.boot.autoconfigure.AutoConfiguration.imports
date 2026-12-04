@@ -1,4 +1,6 @@
-com.banking.security.config.SecurityConfig
-com.banking.security.config.JwtConfig
-com.banking.security.config.JwtAuthConverterConfig
-com.banking.security.config.CorrelationFilterConfig
+com.banking.security.config.SecurityConfiguration
+com.banking.security.config.JwtConfiguration
+com.banking.security.config.JwtAuthConverterConfiguration
+com.banking.security.config.CorrelationFilterConfiguration
+com.banking.security.config.ServiceTokenAutoConfiguration
+

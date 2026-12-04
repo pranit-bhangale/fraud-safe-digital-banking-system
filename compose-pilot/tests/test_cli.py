@@ -1,6 +1,6 @@
 """Unit tests for contextual CLI argument parsing."""
 
-from compose_pilot.cli import parse_contextual_args
+from cli import parse_contextual_args
 
 
 def test_cli_clean_contextual_force():

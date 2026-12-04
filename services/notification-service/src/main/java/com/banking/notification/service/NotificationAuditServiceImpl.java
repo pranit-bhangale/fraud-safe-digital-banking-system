@@ -47,7 +47,7 @@ public class NotificationAuditServiceImpl implements NotificationAuditService {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Optional<UUID> startIfNotSent(
-            final String eventId, final String source, final String destination,
+            final String eventId, final UUID userId, final String source, final String destination,
             final NotificationType type, final NotificationChannel channel
     ) {
         final Optional<AuditState> existing = this.repository.findStateByEventIdAndChannel(eventId, channel);
@@ -64,6 +64,7 @@ public class NotificationAuditServiceImpl implements NotificationAuditService {
         // First time: INSERT. saveAndFlush surfaces a unique-constraint race right here.
         final NotificationAudit audit = NotificationAudit.builder()
                 .eventId(eventId)
+                .userId(userId)
                 .source(source)
                 .destination(mask(destination))
                 .type(type)

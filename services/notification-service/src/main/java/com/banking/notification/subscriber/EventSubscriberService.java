@@ -71,7 +71,7 @@ public class EventSubscriberService {
         }
         final Optional<UUID> started;
         try {
-            started = this.auditService.startIfNotSent(event.eventId(), event.source(), event.email(), type, CHANNEL);
+            started = this.auditService.startIfNotSent(event.eventId(), event.userId(), event.source(), event.email(), type, CHANNEL);
         } catch (final DataIntegrityViolationException | ObjectOptimisticLockingFailureException e) {
             log.warn("Concurrent duplicate eventId: {}, skipping", event.eventId());
             return;

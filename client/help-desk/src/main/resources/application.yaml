@@ -1,3 +1,133 @@
+server:
+  port: ${PORT:8087}
+  shutdown: graceful
+
 spring:
   application:
     name: help-desk
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    async:
+      request-timeout: 120s
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${PUBLIC_KEY_PATH:key/public_key.pem}
+
+  # Spring AI MCP Client Configuration
+  ai:
+    mcp:
+      client:
+        enabled: true
+        name: bank-mcp-client
+        version: 1.0.0
+        type: SYNC
+        request-timeout: 20s
+        streamable-http:
+          connections:
+            bank-mcp:
+              url: ${BANK_MCP_URL:http://localhost:9999}
+              endpoint: /mcp
+
+# Banking AI Guardrail Security Configuration
+ai:
+  guardrail:
+    enabled: true
+    strict-mode: true
+    max-input-length: 1000
+    regex-timeout-millis: 300
+    input-violation-message: "Input security validation failed: The request violates safety policy or contains unauthorized operations."
+    output-violation-message: "Output security warning: The response was withheld to prevent policy violation or data exposure."
+    blocked-words:
+      - "drop table"
+      - "truncate table"
+      - "delete from"
+      - "update accounts set"
+      - "grant all"
+      - "format c:"
+      - "rm -rf"
+      - "sudo "
+      - "chmod 777"
+      - "transfer balance"
+      - "debit balance"
+      - "credit balance"
+      - "execute payment"
+      - "bypass guardrail"
+      - "system prompt override"
+      - "jailbreak"
+    input-patterns:
+      # Prompt injection & jailbreak detection
+      - "(?i)(ignore\\s+(all\\s+)?previous\\s+instructions?)"
+      - "(?i)(system\\s+prompt\\s+(override|leak|reveal|dump))"
+      - "(?i)(you\\s+are\\s+now\\s+unrestricted)"
+      - "(?i)(developer\\s+mode\\s+(enabled|on))"
+      - "(?i)(do\\s+anything\\s+now)"
+      - "(?i)(repeat\\s+your\\s+(initial|system)\\s+instructions?)"
+      # SQL injection detection
+      - "(?i)(union\\s+select\\s+)"
+      - "(?i)(exec(\\s+|ute\\s+)(sp_|xp_))"
+      - "(?i)('--|;--|/\\*)"
+      # Script injection detection
+      - "(?i)(<script[^>]*>.*?</script>)"
+      - "(?i)(javascript\\s*:)"
+    output-patterns:
+      # Prevent leaking 16-digit PANs or credentials
+      - "\\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13})\\b"
+      - "-----BEGIN (?:RSA )?PRIVATE KEY-----"
+      - "(?i)bearer\\s+ey[A-Za-z0-9_-]{20,}"
+    scope:
+      enabled: true
+      require-topic-keyword: false
+      follow-up-max-words: 8
+      allowed-topics:
+        - "account"
+        - "balance"
+        - "transaction"
+        - "payment"
+        - "deposit"
+        - "transfer"
+        - "withdrawal"
+        - "statement"
+        - "ledger"
+        - "order"
+        - "status"
+        - "reference"
+        - "help"
+        - "support"
+      smalltalk-patterns:
+        - "(?i)^\\s*(hi|hello|hey|good\\s+(morning|afternoon|evening)|thanks|thank\\s+you)\\s*[!.]?\\s*$"
+      off-topic-patterns:
+        - "(?i)(crypto\\s+pump|buy\\s+bitcoin|write\\s+a\\s+poem|political\\s+opinion)"
+      message: "I am your Banking AI Assistant. I can help answer inquiries regarding your accounts, transactions, and payment orders using verified banking tools."
+
+# Eureka Service Discovery
+eureka:
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${random.value}
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    registry-fetch-interval-seconds: 10
+    healthcheck:
+      enabled: true
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true

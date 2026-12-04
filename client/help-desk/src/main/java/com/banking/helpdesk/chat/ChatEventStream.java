@@ -14,7 +14,7 @@ public class ChatEventStream {
 
     private final ObjectMapper json;
     private final Sinks.Many<ServerSentEvent<String>> toolEvents =
-            Sinks.many().multicast().onBackpressureBuffer();
+            Sinks.many().unicast().onBackpressureBuffer();
     private final ToolCallObservingAdvisor observer;
 
     public ChatEventStream(ObjectMapper json) {
@@ -34,6 +34,10 @@ public class ChatEventStream {
 
     public ToolCallObservingAdvisor observer() {
         return this.observer;
+    }
+
+    public boolean hasInvokedTools() {
+        return this.observer.hasInvokedTools();
     }
 
     public ServerSentEvent<String> token(String token) {

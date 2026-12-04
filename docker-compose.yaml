@@ -1,33 +1,62 @@
-name: digital-bank-system
+name: fraud-safe-digital-banking-system
+
 x-logging: &default-logging
   driver: json-file
   options:
     max-size: "10m"
     max-file: "3"
+
+x-common-env: &common-env
+  ENVIRONMENT: ${ENVIRONMENT:-docker}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+  CONFIG_SERVER_URL: http://config-server:8888
+  EUREKA_URL: http://service-registry:8761/eureka
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://service-registry:8761/eureka/
+  PUBLIC_KEY_PATH: file:/app/key/public_key.pem
+  USER_SERVICE_URL: http://user-service:8081
+  INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-banking-internal-secret-change-me}
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USERNAME: ${DB_USER:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD:-postgres}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-postgres}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+  RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+
 services:
-  # PostgreSQL
+  # ===========================================================================
+  # Infrastructure Layer
+  # ===========================================================================
   postgres:
     image: postgres:18-alpine
     container_name: postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
-      POSTGRES_DB: ${DB_NAME:-bank}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-user_db}
+      POSTGRES_MULTIPLE_DATABASES: ${DB_EXTRA:-account_db,transaction_db,payment_db,notification_db}
     ports:
       - "127.0.0.1:5434:5432"
     networks:
       - bank
     volumes:
       - postgres_data:/var/lib/postgresql
+      - ./infrastructure/script:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 10s
     logging: *default-logging
-  # Redis
+
   redis:
     image: redis:8-alpine
     container_name: redis
@@ -35,9 +64,9 @@ services:
     command: >
       redis-server
       --appendonly yes
-      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+      --requirepass ${REDIS_PASSWORD:-postgres}
     environment:
-      REDISCLI_AUTH: ${REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-postgres}
     ports:
       - "127.0.0.1:6379:6379"
     networks:
@@ -45,13 +74,13 @@ services:
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 5s
     logging: *default-logging
-  # RabbitMQ (Message Broker & Management Web UI)
+
   rabbitmq:
     image: rabbitmq:4-management-alpine
     container_name: rabbitmq
@@ -61,20 +90,20 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
     ports:
-      - "127.0.0.1:5672:5672"     # AMQP protocol (messaging clients)
-      - "127.0.0.1:15672:15672"   # RabbitMQ Management Web UI (http://localhost:15672)
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     networks:
       - bank
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       timeout: 10s
       retries: 5
       start_period: 15s
     logging: *default-logging
-  # Kafka (KRaft, single node)
+
   kafka:
     image: confluentinc/cp-kafka:7.9.0
     container_name: kafka
@@ -86,16 +115,15 @@ services:
     volumes:
       - kafka_data:/var/lib/kafka/data
     environment:
-      KAFKA_NODE_ID: 1 # Broker Unique Identifier
-      KAFKA_PROCESS_ROLES: broker,controller # Kafka Kraft modes
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://${KAFKA_ADVERTISED_HOST:-localhost}:${KAFKA_PORT:-9092},CONTROLLER://kafka:29093
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       CLUSTER_ID: MkU3BEVONTcMEENTJE2Qk
-      # Single-node settings
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
@@ -103,13 +131,13 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       KAFKA_LOG_RETENTION_HOURS: 168
     healthcheck:
-      test: [ "CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:29092 > /dev/null 2>&1" ]
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:29092 > /dev/null 2>&1"]
       interval: 10s
       timeout: 10s
       retries: 10
       start_period: 30s
     logging: *default-logging
-  # Kafka UI
+
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: kafka-ui
@@ -118,7 +146,7 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8090:8080"
     networks:
       - bank
     environment:
@@ -126,16 +154,397 @@ services:
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
       DYNAMIC_CONFIG_ENABLED: "true"
     healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1" ]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
     logging: *default-logging
+
+  # ===========================================================================
+  # Platform Discovery & Configuration Layer
+  # ===========================================================================
+  config-server:
+    build:
+      context: .
+      dockerfile: services/config-server/Dockerfile
+    container_name: config-server
+    restart: unless-stopped
+    environment:
+      PORT: 8888
+      GITHUB_REPOSITORY: ${GITHUB_REPOSITORY:-/pranit-bhangale/digital-bank-system-configuration}
+    ports:
+      - "127.0.0.1:8888:8888"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    logging: *default-logging
+
+  service-registry:
+    build:
+      context: .
+      dockerfile: services/service-registry/Dockerfile
+    container_name: service-registry
+    restart: unless-stopped
+    depends_on:
+      config-server:
+        condition: service_healthy
+    environment:
+      PORT: 8761
+      CONFIG_SERVER_URL: http://config-server:8888
+    ports:
+      - "127.0.0.1:8761:8761"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    logging: *default-logging
+
+  # ===========================================================================
+  # Core Banking Microservices (Single Key: ONLY user-service holds private_key.pem)
+  # ===========================================================================
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    container_name: user-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8081
+      PRIVATE_KEY_PATH: file:/app/key/private_key.pem
+    volumes:
+      - ./key/private_key.pem:/app/key/private_key.pem:ro
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8081:8081"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  account-service:
+    build:
+      context: .
+      dockerfile: services/account-service/Dockerfile
+    container_name: account-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8082
+      USER_SERVICE_URL: http://user-service:8081
+      user.service.url: lb://user-service
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8082:8082"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  fraud-detection:
+    build:
+      context: .
+      dockerfile: services/fraud-detection/Dockerfile
+    container_name: fraud-detection
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8083
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8083:8083"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  transaction-service:
+    build:
+      context: .
+      dockerfile: services/transaction-service/Dockerfile
+    container_name: transaction-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8084
+      GRPC_PORT: 9090
+      account.service.url: lb://account-service
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8084:8084"
+      - "127.0.0.1:9090:9090"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    container_name: payment-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8085
+      account.service.url: lb://account-service
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8085:8085"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    container_name: notification-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8086
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8086:8086"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8086/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  # ===========================================================================
+  # AI Help-Desk & MCP Server Layer
+  # ===========================================================================
+  bank-mcp:
+    build:
+      context: .
+      dockerfile: server/bank-mcp/Dockerfile
+    container_name: bank-mcp
+    restart: unless-stopped
+    depends_on:
+      user-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 9999
+      ACCOUNT_SERVICE_URL: http://account-service:8082
+      TRANSACTION_SERVICE_URL: http://transaction-service:8084
+      PAYMENT_SERVICE_URL: http://payment-service:8085
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:9999:9999"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9999/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  help-desk:
+    build:
+      context: .
+      dockerfile: client/help-desk/Dockerfile
+    container_name: help-desk
+    restart: unless-stopped
+    depends_on:
+      service-registry:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      bank-mcp:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8087
+      BANK_MCP_URL: http://bank-mcp:9999
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com}
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "127.0.0.1:8087:8087"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8087/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
+  # ===========================================================================
+  # Public Ingress Edge Gateway
+  # ===========================================================================
+  api-gateway:
+    build:
+      context: .
+      dockerfile: services/api-gateway/Dockerfile
+    container_name: api-gateway
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      service-registry:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+      help-desk:
+        condition: service_healthy
+    environment:
+      <<: *common-env
+      PORT: 8080
+    volumes:
+      - ./key/public_key.pem:/app/key/public_key.pem:ro
+    ports:
+      - "8080:8080"
+    networks:
+      - bank
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    logging: *default-logging
+
 networks:
   bank:
     name: bank
     driver: bridge
+
 volumes:
   postgres_data:
     name: postgres_data

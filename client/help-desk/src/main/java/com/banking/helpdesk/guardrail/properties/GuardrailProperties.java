@@ -10,7 +10,7 @@ import java.util.List;
  * Strongly typed configuration for AI input and output guardrails.
  * Secure by default: if a property is missing (or the prefix is mistyped), guardrails stay ON.
  */
-@ConfigurationProperties(prefix = "praya.ai.guardrail")
+@ConfigurationProperties(prefix = "ai.guardrail")
 public record GuardrailProperties(
         @DefaultValue("true") boolean enabled,
         @DefaultValue("true") boolean strictMode,

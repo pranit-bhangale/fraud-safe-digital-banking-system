@@ -2,8 +2,8 @@
 
 from unittest.mock import MagicMock, patch
 
-from compose_pilot.core.controller import LifecycleController
-from compose_pilot.models import ProjectConfig, ServiceMetadata
+from core.controller import LifecycleController
+from models import ProjectConfig, ServiceMetadata
 
 
 def test_check_and_prepare_services_decision_matrix():
@@ -24,7 +24,7 @@ def test_check_and_prepare_services_decision_matrix():
     controller.hasher.has_code_changed = MagicMock(side_effect=lambda s: s == "web")
     controller.hasher.save_service_hash = MagicMock()
 
-    with patch("compose_pilot.core.controller.run_command") as mock_run:
+    with patch("core.controller.run_command") as mock_run:
         mock_run.return_value = MagicMock(returncode=0)
         with patch.object(controller, "_execute_builds") as mock_build:
             res = controller.check_and_prepare_services(force_recreate=False)

@@ -3,8 +3,8 @@
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from compose_pilot.core.hasher import ServiceHasher
-from compose_pilot.models import ProjectConfig, ServiceMetadata
+from core.hasher import ServiceHasher
+from models import ProjectConfig, ServiceMetadata
 
 
 def test_hasher_ignore_rules(tmp_path: Path):

@@ -11,7 +11,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -36,8 +35,8 @@ public class Account extends Auditable {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, unique = true, length = 20)
-    private String accountNo;
+    @Column(name = "account_no", nullable = false, unique = true)
+    private Long accountNo;
 
     @Column(nullable = false)
     private UUID userId;
@@ -56,11 +55,6 @@ public class Account extends Auditable {
     @Column(nullable = false, precision = 19, scale = 2)
     @Builder.Default
     private BigDecimal reservedBalance = BigDecimal.ZERO;
-
-    @Version
-    @Column(nullable = false)
-    @Builder.Default
-    private Long version = 0L;
 
     public BigDecimal getAvailableBalance() {
         return balance.subtract(reservedBalance);
