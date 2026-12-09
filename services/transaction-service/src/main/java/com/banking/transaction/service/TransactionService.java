@@ -7,7 +7,11 @@ import java.util.UUID;
 
 public interface TransactionService {
 
-    TransactionResponse createNewTransaction(TransactionRequest request);
+    default TransactionResponse createNewTransaction(TransactionRequest request) {
+        return createNewTransaction(request, null);
+    }
+
+    TransactionResponse createNewTransaction(TransactionRequest request, String idempotencyKey);
 
     TransactionResponse getTransactionByReference(String referenceNo);
 

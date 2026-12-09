@@ -19,7 +19,6 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class WelcomeEmailHandler implements EmailHandler {
 
-    private static final String TEMPLATE = "mail/welcome";
     private static final Set<String> REQUIRED_KEYS = Set.of(
             "organizationName", "organizationUrl", "fullName", "username", "createdAt");
 
@@ -46,6 +45,6 @@ public class WelcomeEmailHandler implements EmailHandler {
                     ("Welcome email missing template data: " + missing, request.eventId());
         }
         log.debug("Sending welcome email eventId: {}", request.eventId());
-        this.mailSender.send(request, TEMPLATE);
+        this.mailSender.send(request, request.templateName());
     }
 }

@@ -1,5 +1,7 @@
 package com.banking.user.security.filter;
 
+import com.banking.security.service.ServiceTokenConstants;
+import com.banking.user.model.UserDetail;
 import com.banking.user.security.endpoints.PublicEndpointProvider;
 import com.banking.user.security.service.ExtractClaim;
 import com.banking.user.security.service.ResolveAccessToken;
@@ -13,9 +15,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NullMarked;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -26,9 +30,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Component
@@ -43,6 +51,9 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
     private final ResolveAccessToken resolveAccessToken;
     private final TokenBlacklist tokenBlacklist;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
+
+    @Value("${banking.security.internal-secret:${INTERNAL_SERVICE_SECRET:}}")
+    private String internalSecret;
 
     public static void unauthorized(final HttpServletRequest request, final HttpServletResponse response, final String message) throws IOException {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -78,7 +89,18 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
         try {
             final String accessToken = resolveAccessToken.getAccessTokenFromRequest(request);
             if (accessToken == null || accessToken.isBlank()) {
-                log.debug("No access token found for request: {}", request.getRequestURI());
+                if (hasValidInternalSecret(request.getHeader(ServiceTokenConstants.INTERNAL_SECRET_HEADER))) {
+                    authenticateInternalService(request);
+                    log.debug("[AuthFilter:InternalSecretAuthenticated] path={}", request.getRequestURI());
+                } else {
+                    log.debug("No access token found for request: {}", request.getRequestURI());
+                }
+                filterChain.doFilter(request, response);
+                return;
+            }
+            final Authentication existingAuthentication = SecurityContextHolder.getContext().getAuthentication();
+            if (existingAuthentication != null && existingAuthentication.isAuthenticated()) {
+                log.debug("Request already authenticated: {}", request.getRequestURI());
                 filterChain.doFilter(request, response);
                 return;
             }
@@ -88,16 +110,18 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
                 unauthorized(request, response, "Token has been revoked.");
                 return;
             }
-            final Authentication existingAuthentication = SecurityContextHolder.getContext().getAuthentication();
-            if (existingAuthentication != null && existingAuthentication.isAuthenticated()) {
-                log.debug("Request already authenticated: {}", request.getRequestURI());
-                filterChain.doFilter(request, response);
-                return;
-            }
             final Claims claims = extractClaim.validateAndParseToken(accessToken);
             log.trace("Access token successfully validated for request: {}", request.getRequestURI());
             if (!extractClaim.isAccessToken(claims)) {
                 log.warn("Authentication rejected: token is not an access token, request: {}",
+                        request.getRequestURI());
+                SecurityContextHolder.clearContext();
+                unauthorized(request, response, "Invalid access token.");
+                return;
+            }
+            final UUID userId = extractClaim.getUserIdFromAccessToken(claims);
+            if (userId == null) {
+                log.warn("Authentication rejected: access token has no valid userId subject, request: {}",
                         request.getRequestURI());
                 SecurityContextHolder.clearContext();
                 unauthorized(request, response, "Invalid access token.");
@@ -112,6 +136,12 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
                 return;
             }
             final UserDetails details = userDetailService.loadUserByUsername(username);
+            if (details instanceof UserDetail userDetail && !userId.equals(userDetail.id())) {
+                log.warn("Authentication rejected: token userId mismatch, request: {}", request.getRequestURI());
+                SecurityContextHolder.clearContext();
+                unauthorized(request, response, "Invalid access token.");
+                return;
+            }
             if (!isUserEligibleForAuthentication(details)) {
                 log.warn("Authentication rejected: user account is not eligible, username: {}, request: {}",
                         username, request.getRequestURI());
@@ -150,6 +180,26 @@ public class AuthenticationTokenFilter extends OncePerRequestFilter {
         UsernamePasswordAuthenticationToken authentication =
                 UsernamePasswordAuthenticationToken.authenticated(
                         details, null, details.getAuthorities()
+                );
+        authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
+
+    private boolean hasValidInternalSecret(final String providedSecret) {
+        if (internalSecret == null || internalSecret.isBlank() || providedSecret == null || providedSecret.isBlank()) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                internalSecret.strip().getBytes(StandardCharsets.UTF_8),
+                providedSecret.strip().getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
+    private void authenticateInternalService(final HttpServletRequest request) {
+        final UsernamePasswordAuthenticationToken authentication =
+                UsernamePasswordAuthenticationToken.authenticated(
+                        "internal-service", null,
+                        List.of(new SimpleGrantedAuthority(ServiceTokenConstants.INTERNAL_SERVICE_ROLE))
                 );
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);

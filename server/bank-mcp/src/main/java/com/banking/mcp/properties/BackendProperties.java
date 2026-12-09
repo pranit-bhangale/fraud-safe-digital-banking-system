@@ -14,6 +14,12 @@ import java.util.Map;
 @Validated
 public record BackendProperties(@Valid Map<String, ClientConfig> clients) {
 
+    public BackendProperties {
+        if (clients == null) {
+            clients = Map.of();
+        }
+    }
+
     public record ClientConfig(
             @NotBlank String baseUrl,
             @DefaultValue("2s") Duration connectTimeout,

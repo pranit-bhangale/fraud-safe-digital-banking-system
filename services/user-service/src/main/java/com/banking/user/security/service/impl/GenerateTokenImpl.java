@@ -7,19 +7,18 @@ import com.banking.user.properties.TokenProperties;
 import com.banking.user.security.load.LoadKey;
 import com.banking.user.security.service.GenerateToken;
 import io.jsonwebtoken.Jwts;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 
 import java.security.PrivateKey;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-@Slf4j
 @Service
 public class GenerateTokenImpl implements GenerateToken {
 
@@ -43,18 +42,19 @@ public class GenerateTokenImpl implements GenerateToken {
                 .filter(authority -> authority.startsWith("ROLE_"))
                 .collect(Collectors.toUnmodifiableSet());
         final String accessToken = Jwts.builder()
-                .id(userId.toString())
-                .subject(username)
+                .id(UUID.randomUUID().toString())
+                .subject(userId.toString())
                 .issuer(tokenProperties.token().issuer())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(expiry))
+                .claim("username", username)
                 .claim("roles", roles)
                 .claim("type", "access")
                 .signWith(this.privateKey)
                 .compact();
         return TokenResponse.builder()
                 .accessToken(accessToken)
-                .tokenType("Bearer ")
+                .tokenType("Bearer")
                 .expiresIn(this.tokenProperties.accessToken().expiration())
                 .build();
     }

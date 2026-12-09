@@ -39,7 +39,7 @@ dev = [
 ]
 
 [project.scripts]
-compose-pilot = "compose_pilot.cli:main"
+compose-pilot = "cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.pytest.ini_options]
+pythonpath = ["src"]

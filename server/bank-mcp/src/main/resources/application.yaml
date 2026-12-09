@@ -6,6 +6,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          public-key-location: ${PUBLIC_KEY_PATH:key/public_key.pem}
   ai:
     mcp:
       server:
@@ -14,7 +19,7 @@ spring:
         version: 1.0.0
         protocol: STREAMABLE
         type: SYNC
-        instructions: Banking helpdesk MCP server. Exposes read-only account and service-information tools.
+        instructions: Banking helpdesk MCP server. Exposes strictly read-only account, transaction, and payment inquiry tools, prompts, and resources.
         request-timeout: 20s
         streamable-http:
           mcp-endpoint: /mcp
@@ -30,6 +35,37 @@ spring:
         resource-change-notification: false
         annotation-scanner:
           enabled: true
+backend:
+  clients:
+    account-service:
+      base-url: ${ACCOUNT_SERVICE_URL}
+      connect-timeout: 2s
+      read-timeout: 5s
+      connection-request-timeout: 1s
+      connection-ttl: 5m
+      idle-eviction: 30s
+      max-connections: 50
+      max-per-route: 25
+
+    transaction-service:
+      base-url: ${TRANSACTION_SERVICE_URL}
+      connect-timeout: 2s
+      read-timeout: 5s
+      connection-request-timeout: 1s
+      connection-ttl: 5m
+      idle-eviction: 30s
+      max-connections: 50
+      max-per-route: 25
+
+    payment-service:
+      base-url: ${PAYMENT_SERVICE_URL}
+      connect-timeout: 2s
+      read-timeout: 5s
+      connection-request-timeout: 1s
+      connection-ttl: 5m
+      idle-eviction: 30s
+      max-connections: 50
+      max-per-route: 25
 server:
   port: 9999
   shutdown: graceful
@@ -42,6 +78,7 @@ server:
     max-keep-alive-requests: 1000
     threads:
       max: 200
+
 management:
   endpoints:
     web:

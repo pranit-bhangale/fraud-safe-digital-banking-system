@@ -4,13 +4,12 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 
-import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -20,14 +19,13 @@ public record NotificationEvent(
         @NotBlank(message = "Event ID is required")
         String eventId,
 
+        UUID userId,
+
         @NotBlank(message = "Notification type is required")
         String type,
 
         @NotBlank(message = "Source is required")
         String source,
-
-        @NotNull(message = "Occurred timestamp is required")
-        Instant occurredAt,
 
         @Email(message = "Recipient email must be valid")
         String email,
@@ -41,14 +39,14 @@ public record NotificationEvent(
     }
 
     public static NotificationEvent of(
-            final String eventId, final String type, final String source,
+            final String eventId, final UUID userId, final String type, final String source,
             final String email, final Map<String, Object> data
     ) {
         return NotificationEvent.builder()
                 .eventId(eventId)
+                .userId(userId)
                 .type(type)
                 .source(source)
-                .occurredAt(Instant.now())
                 .email(email)
                 .data(data)
                 .build();

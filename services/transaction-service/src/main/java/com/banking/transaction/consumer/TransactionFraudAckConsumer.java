@@ -19,8 +19,10 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class TransactionFraudAckConsumer {
 
-    public static final String HEADER_FRAUD_STATUS = "X-Fraud-Status";
-    public static final String HEADER_TXN_ID = "X-Txn-Id";
+    public static final String HEADER_FRAUD_STATUS = "fraud-status";
+    public static final String HEADER_LEGACY_FRAUD_STATUS = "X-Fraud-Status";
+    public static final String HEADER_TXN_ID = "txn-id";
+    public static final String HEADER_LEGACY_TXN_ID = "X-Txn-Id";
 
     private final TransactionRepository transactionRepository;
     private final TransactionSagaOrchestrator sagaOrchestrator;
@@ -32,26 +34,43 @@ public class TransactionFraudAckConsumer {
             Event event = message.getPayload();
             String txnId = extractTxnId(message, event);
             if (txnId == null || txnId.isBlank() || "unknown".equalsIgnoreCase(txnId)) {
-                log.warn("Discarding fraud ACK: missing or invalid transaction ID");
+                log.warn("[KafkaConsumer:fraudAck] Discarding message: missing or invalid transaction ID");
                 return;
             }
             Optional<Transaction> optionalTxn = this.transactionRepository.findByReferenceNo(txnId);
             if (optionalTxn.isEmpty()) {
-                log.warn("Received fraud ACK for unknown transaction reference: txnId: {}", txnId);
+                log.warn("[KafkaConsumer:fraudAck] [TxnId={}] Received ACK for unknown transaction reference", txnId);
                 return;
             }
             Transaction transaction = optionalTxn.get();
             if (transaction.getStatus() == TransactionStatus.COMPLETED ||
-                    transaction.getStatus() == TransactionStatus.REJECTED_FRAUD) {
-                log.info("Transaction already processed: txnId: {} status: {}", txnId, transaction.getStatus());
+                    transaction.getStatus() == TransactionStatus.REJECTED_FRAUD ||
+                    transaction.getStatus() == TransactionStatus.FAILED) {
+                log.info("[KafkaConsumer:fraudAck] [TxnId={}] [Status={}] Transaction already finalized, skipping",
+                        txnId, transaction.getStatus());
+                this.sagaOrchestrator.signalCompletion(txnId);
                 return;
             }
-            if (event.approved() != null) {
-                this.sagaOrchestrator.handleFraudApproved(event.approved());
-            } else if (event.event() != null) {
-                this.sagaOrchestrator.handleFraudRejected(event.event());
-            } else {
-                handleUnknownOrError(transaction, message);
+            String fraudStatus = resolveHeader(message, HEADER_FRAUD_STATUS, HEADER_LEGACY_FRAUD_STATUS);
+            try {
+                if ("ERROR".equalsIgnoreCase(fraudStatus)) {
+                    String reason = event != null && event.event() != null && event.event().reasons() != null
+                            ? String.join(", ", event.event().reasons())
+                            : "FRAUD_CHECK_ERROR";
+                    this.sagaOrchestrator.handleFraudError(transaction.getReferenceNo(), reason);
+                } else if (event != null && event.approved() != null) {
+                    log.info("[KafkaConsumer:fraudAck] [TxnId={}] [RiskScore={}] Routing to Saga: Fraud Approved",
+                            txnId, event.approved().riskScore());
+                    this.sagaOrchestrator.handleFraudApproved(event.approved());
+                } else if (event != null && event.event() != null) {
+                    log.warn("[KafkaConsumer:fraudAck] [TxnId={}] [RiskScore={}] Routing to Saga: Fraud Rejected",
+                            txnId, event.event().riskScore());
+                    this.sagaOrchestrator.handleFraudRejected(event.event());
+                } else {
+                    handleUnknownOrError(transaction, fraudStatus);
+                }
+            } finally {
+                this.sagaOrchestrator.signalCompletion(txnId);
             }
         };
     }
@@ -63,12 +82,18 @@ public class TransactionFraudAckConsumer {
         if (event != null && event.event() != null && event.event().txnId() != null) {
             return event.event().txnId();
         }
-        Object headerTxnId = message.getHeaders().get(HEADER_TXN_ID);
-        return headerTxnId != null ? headerTxnId.toString() : null;
+        return resolveHeader(message, HEADER_TXN_ID, HEADER_LEGACY_TXN_ID);
     }
 
-    private void handleUnknownOrError(Transaction transaction, Message<Event> message) {
-        String fraudStatus = String.valueOf(message.getHeaders().get(HEADER_FRAUD_STATUS));
+    private String resolveHeader(Message<Event> message, String primaryKey, String fallbackKey) {
+        Object value = message.getHeaders().get(primaryKey);
+        if (value == null) {
+            value = message.getHeaders().get(fallbackKey);
+        }
+        return value != null ? value.toString() : null;
+    }
+
+    private void handleUnknownOrError(Transaction transaction, String fraudStatus) {
         String errorReason = "ERROR".equalsIgnoreCase(fraudStatus) ? "FRAUD_CHECK_ERROR" : "UNKNOWN_EVALUATION_RESULT";
         this.sagaOrchestrator.handleFraudError(transaction.getReferenceNo(), errorReason);
     }

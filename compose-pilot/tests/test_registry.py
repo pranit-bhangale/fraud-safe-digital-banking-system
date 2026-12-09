@@ -3,9 +3,9 @@
 from unittest.mock import MagicMock
 import pytest
 
-from compose_pilot.core.registry import RegistryManager
-from compose_pilot.exceptions import RegistryError
-from compose_pilot.models import ProjectConfig
+from core.registry import RegistryManager
+from exceptions import RegistryError
+from models import ProjectConfig
 
 
 def test_resolve_target_repo():

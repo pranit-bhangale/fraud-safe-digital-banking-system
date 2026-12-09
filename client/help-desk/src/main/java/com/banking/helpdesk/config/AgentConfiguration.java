@@ -4,23 +4,32 @@ import com.banking.helpdesk.constant.AiConstant;
 import com.banking.helpdesk.guardrail.advisor.StrictGuardrailAdvisor;
 import com.banking.helpdesk.guardrail.properties.GuardrailProperties;
 import com.banking.helpdesk.guardrail.service.GuardrailService;
+import com.banking.helpdesk.security.AuthPropagatingToolCallback;
+import com.banking.helpdesk.security.McpAuthContext;
+import com.banking.security.service.ServiceTokenConstants;
+import io.modelcontextprotocol.client.transport.customizer.McpSyncHttpClientRequestCustomizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
+import org.springframework.ai.mcp.SyncMcpToolCallbackProvider;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -31,8 +40,6 @@ import java.util.List;
 @Configuration
 @EnableConfigurationProperties({GuardrailProperties.class})
 public class AgentConfiguration {
-
-    public static final int DEFAULT_MAX_MEMORY_MESSAGES = 20;
 
     /**
      * Outermost: runs before chat memory, RAG and tools.
@@ -86,19 +93,48 @@ public class AgentConfiguration {
                 .build();
     }
 
-
     @Bean("chatClient")
     public ChatClient chatClient(
             ChatClient.Builder builder,
             @Qualifier("inputGuardrailAdvisor") StrictGuardrailAdvisor inputGuardrailAdvisor,
             @Qualifier("outputGuardrailAdvisor") StrictGuardrailAdvisor outputGuardrailAdvisor,
-            @Qualifier("sessionAdvisors") List<Advisor> sessionAdvisors
+            @Qualifier("sessionAdvisors") List<Advisor> sessionAdvisors,
+            ObjectProvider<SyncMcpToolCallbackProvider> mcpToolCallbackProvider
     ) {
-        return builder
+        ChatClient.Builder clientBuilder = builder
                 .defaultSystem(AiConstant.SYSTEM_PROMPT)
                 .defaultAdvisors(inputGuardrailAdvisor)
                 .defaultAdvisors(sessionAdvisors)
-                .defaultAdvisors(outputGuardrailAdvisor)
-                .build();
+                .defaultAdvisors(outputGuardrailAdvisor);
+
+        mcpToolCallbackProvider.ifAvailable(provider -> {
+            List<ToolCallback> wrappedCallbacks = Arrays.stream(provider.getToolCallbacks())
+                    .<ToolCallback>map(AuthPropagatingToolCallback::new)
+                    .toList();
+            log.info("[MCP-CLIENT] Registering {} auth-propagating MCP tool callbacks with ChatClient",
+                    wrappedCallbacks.size());
+            clientBuilder.defaultTools(wrappedCallbacks);
+        });
+
+        return clientBuilder.build();
+    }
+
+    /**
+     * Forwards the authenticated user's single Bearer JWT (and internal secret when configured
+     * for MCP tool discovery) on every outgoing HTTP request to {@code bank-mcp}.
+     */
+    @Bean
+    public McpSyncHttpClientRequestCustomizer mcpUserAuthRequestCustomizer(
+            @Value("${banking.security.internal-secret:${INTERNAL_SERVICE_SECRET:}}") final String internalSecret) {
+        final String secret = internalSecret != null ? internalSecret.strip() : "";
+        return (builder, _, _, _, _) -> {
+            final String userAuthorization = McpAuthContext.resolveCurrentAuthorization();
+            if (userAuthorization != null && !userAuthorization.isBlank()) {
+                builder.setHeader(ServiceTokenConstants.AUTHORIZATION_HEADER, userAuthorization);
+            }
+            if (!secret.isBlank()) {
+                builder.setHeader(ServiceTokenConstants.INTERNAL_SECRET_HEADER, secret);
+            }
+        };
     }
 }

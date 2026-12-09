@@ -14,7 +14,11 @@ public class AccountException extends RuntimeException {
     }
 
     public AccountException(String message, HttpStatus status, String errorCode) {
-        super(message);
+        this(message, null, status, errorCode);
+    }
+
+    public AccountException(String message, Throwable cause, HttpStatus status, String errorCode) {
+        super(message, cause);
         this.status = status;
         this.errorCode = errorCode;
     }

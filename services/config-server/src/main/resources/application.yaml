@@ -35,6 +35,8 @@ info:
     version: "1.0.0"
 # Logging Configuration
 logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   file:
     name: ${LOG_PATH:logs/config.log}
   level:

@@ -15,11 +15,42 @@ public record BalanceOperationResponse(
         boolean success,
         UUID transactionId,
         UUID sagaId,
-        String accountNo,
-        BigDecimal previousBalance,
+        Long accountNo,
         BigDecimal newBalance,
-        BigDecimal reservedBalance,
-        BigDecimal availableBalance,
         String message
 ) {
+
+    public static BalanceOperationResponse success(
+            UUID transactionId,
+            UUID sagaId,
+            Long accountNo,
+            BigDecimal newBalance,
+            String message
+    ) {
+        return BalanceOperationResponse.builder()
+                .success(true)
+                .transactionId(transactionId)
+                .sagaId(sagaId)
+                .accountNo(accountNo)
+                .newBalance(newBalance)
+                .message(message)
+                .build();
+    }
+
+    public static BalanceOperationResponse failure(
+            UUID transactionId,
+            UUID sagaId,
+            Long accountNo,
+            BigDecimal currentBalance,
+            String message
+    ) {
+        return BalanceOperationResponse.builder()
+                .success(false)
+                .transactionId(transactionId)
+                .sagaId(sagaId)
+                .accountNo(accountNo)
+                .newBalance(currentBalance)
+                .message(message)
+                .build();
+    }
 }
